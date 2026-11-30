@@ -279,7 +279,7 @@ No false-green demos: a run that does not show the expected speech or fill is a 
 
 ### Phase 0 — gate and spikes
 
-- **Gate: passed.** jay #240 was built from its branch (the first `yarn build` failed in a parallel example build, `scrum-board-with-context`; a re-run passed 71/71). Then `yarn install` and `node sync-jay-packages.cjs <jay root>`. All eleven rule ids are present in the synced `@jay-framework/a11y-validator`.
+- **Gate: passed.** the unreleased jay `@jay-framework/a11y-validator` form rules were built from source (the first `yarn build` failed in a parallel example build, `scrum-board-with-context`; a re-run passed 71/71). Then `yarn install` and `node sync-jay-packages.cjs <jay root>`. All eleven rule ids are present in the synced `@jay-framework/a11y-validator`.
 - **Sync gap (not this log):** the dist-only sync does not bring the a11y plugin's new runtime dependency `postcss-selector-parser` (plus `cssesc`, `util-deprecate`), so `jay-stack validate` failed to load the plugin in every example. For local verification they were symlinked into `node_modules` (untracked, not committed). A released a11y-validator installs them normally.
 - **0a:** `meta` reaches `ctx.headlessImports[].contract.tags[]` in a real `jay-stack validate` (QA testbed copy). The forms-reference fallback is not needed.
 - **0b:** the overrides key is `wix-forms`; per-page suppression works (V1).
