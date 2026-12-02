@@ -2,6 +2,7 @@ import type { WixClient } from '@wix/sdk';
 import { wixFetch } from '@jay-framework/wix-server-client/client';
 import { SERVICES_PAGE_SIZE } from '../constants.js';
 import type { ServiceForm } from '../utils/format.js';
+import { requireServiceId } from '../utils/service-id.js';
 
 export interface RawBookingService {
     _id?: string;
@@ -74,4 +75,35 @@ export async function getBookingServiceById(
         },
     });
     return result.services?.[0];
+}
+
+/**
+ * The services the site lists (DL #60): the configured booking app's, and not hidden. The appId
+ * half of the rule is in each query's filter, so the predicate checks only `hidden`.
+ */
+export function isListedService(service: RawBookingService): boolean {
+    return !service.hidden;
+}
+
+/**
+ * A listed service by id, or undefined when it is missing, hidden or another app's (DL #60).
+ * Throws ActionError INVALID_INPUT for a non-GUID id before any Wix call (DL #51 Q15).
+ */
+export async function getListedServiceById(
+    client: WixClient,
+    serviceId: unknown,
+    bookingAppId: string,
+): Promise<RawBookingService | undefined> {
+    const canonicalId = requireServiceId(serviceId);
+    const result = await wixFetch<QueryServicesResponse>(client, '/bookings/v2/services/query', {
+        method: 'POST',
+        body: {
+            query: {
+                filter: { _id: canonicalId, appId: bookingAppId },
+                paging: { limit: 1 },
+            },
+        },
+    });
+    const service = result.services?.[0];
+    return service && isListedService(service) ? service : undefined;
 }

@@ -8,6 +8,7 @@
  * Synthetic violations are placed in the envelope Wix uses for their rule (see `createBooking400`).
  */
 
+import { QA_SERVICE_ID } from './support/service-ids.js';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -16,9 +17,11 @@ vi.mock('../lib/wix-apis/create-booking.js', () => ({ createBookingRecord: vi.fn
 vi.mock('../lib/wix-apis/create-booking-cart.js', () => ({ createBookingCart: vi.fn() }));
 vi.mock('../lib/wix-apis/calculate-cart.js', () => ({ calculateBookingCart: vi.fn() }));
 vi.mock('../lib/wix-apis/place-order.js', () => ({ placeBookingOrder: vi.fn() }));
-vi.mock('../lib/wix-apis/query-services.js', () => ({
+vi.mock('../lib/wix-apis/query-services.js', async (importActual) => ({
+    ...(await importActual<typeof import('../lib/wix-apis/query-services.js')>()),
     queryBookingServices: vi.fn(),
     getBookingServiceById: vi.fn(),
+    getListedServiceById: vi.fn(),
 }));
 vi.mock('../lib/utils/booking-outcome.js', async (original) => {
     const actual = await original<typeof import('../lib/utils/booking-outcome.js')>();
@@ -37,7 +40,7 @@ import { createBookingRecord } from '../lib/wix-apis/create-booking.js';
 import { createBookingCart } from '../lib/wix-apis/create-booking-cart.js';
 import { calculateBookingCart } from '../lib/wix-apis/calculate-cart.js';
 import { placeBookingOrder } from '../lib/wix-apis/place-order.js';
-import { getBookingServiceById } from '../lib/wix-apis/query-services.js';
+import { getListedServiceById } from '../lib/wix-apis/query-services.js';
 import { describeBookingError } from '../lib/utils/booking-outcome.js';
 import { createWixBookingsService } from '../lib/services/create-wix-bookings-service.js';
 import type { CreateBookingInput } from '../lib/types.js';
@@ -114,7 +117,7 @@ const violation = (fieldName: string, ruleName: string, allowedValues?: string[]
 
 function input(address: unknown): CreateBookingInput {
     return {
-        serviceId: 'svc-qa',
+        serviceId: QA_SERVICE_ID,
         serviceType: 'APPOINTMENT',
         slot: {
             localStartDate: '2026-11-20T10:00:00',
@@ -148,7 +151,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.mocked(getBookingServiceById).mockResolvedValue({
+    vi.mocked(getListedServiceById).mockResolvedValue({
         form: { id: QA_FORM_ID },
         payment: { options: { online: false, inPerson: true } },
     } as never);
@@ -213,7 +216,7 @@ describe('B2: getParticipantForm with an address', () => {
     it('rejects with AddressLayoutsUnavailableError when the templates fail', async () => {
         const forms = formsReturning(rawFormFixture('booking-form'));
         forms.addressTemplates.mockRejectedValue(new AddressLayoutsUnavailableError());
-        await expect(service().getParticipantForm('svc-qa', forms)).rejects.toBeInstanceOf(
+        await expect(service().getParticipantForm(QA_SERVICE_ID, forms)).rejects.toBeInstanceOf(
             AddressLayoutsUnavailableError,
         );
     });
@@ -226,7 +229,7 @@ describe('B2: getParticipantForm with an address', () => {
         second.id = '00000000-0000-0000-0000-0000000000aa';
         second.inputOptions!.target = 'address_2';
         form.formFields!.push(second);
-        const projected = await service().getParticipantForm('svc-qa', formsReturning(form));
+        const projected = await service().getParticipantForm(QA_SERVICE_ID, formsReturning(form));
         expect(
             projected.fields
                 .filter((field) => field.type === 'ADDRESS')
@@ -289,7 +292,7 @@ describe('B4: createBooking with an address', () => {
         });
         expect(describeBookingError).not.toHaveBeenCalled();
 
-        const form = await service().getParticipantForm('svc-qa', forms);
+        const form = await service().getParticipantForm(QA_SERVICE_ID, forms);
         const spec = form.fields.find((field) => field.type === 'ADDRESS')!.address!;
         expect(layoutOf(spec, 'IT')!.subdivisions!.map((option) => option.value)).toEqual(IT_CODES);
 
@@ -316,7 +319,7 @@ describe('B4: createBooking with an address', () => {
             revealedParts: { address: ['subdivision'] },
             factsCountry: { address: 'ZW' },
         });
-        const form = await service().getParticipantForm('svc-qa', forms);
+        const form = await service().getParticipantForm(QA_SERVICE_ID, forms);
         const spec = form.fields.find((field) => field.type === 'ADDRESS')!.address!;
         expect(layoutOf(spec, 'ZW')!.parts.map((part) => part.part)).toContain('subdivision');
 
