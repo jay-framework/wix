@@ -377,4 +377,5 @@ Each fix has a test written first and seen red:
 
 ### Pending
 
+- Verification "QA Training Course (default form) → built-in fields" was not driven in the UI: no default-form service has open slots on the testbed. The server returns `fields: []` for it (covered by tests).
 - Removal of `getFormSummary` next release (§5 follow-up); DL #47 risk 3 stays open until then.
