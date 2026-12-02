@@ -24,7 +24,8 @@ vi.mock('../lib/wix-apis/create-redirect-session.js', () => ({
 vi.mock('../lib/wix-apis/get-checkout-url.js', () => ({
     getBookingCheckoutUrl: vi.fn(),
 }));
-vi.mock('../lib/wix-apis/query-services.js', () => ({
+vi.mock('../lib/wix-apis/query-services.js', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../lib/wix-apis/query-services.js')>()),
     queryBookingServices: vi.fn(),
     getBookingServiceById: vi.fn(),
 }));
@@ -40,7 +41,7 @@ import { createBookingCart } from '../lib/wix-apis/create-booking-cart.js';
 import { calculateBookingCart } from '../lib/wix-apis/calculate-cart.js';
 import { placeBookingOrder } from '../lib/wix-apis/place-order.js';
 import { createBookingRedirectSession } from '../lib/wix-apis/create-redirect-session.js';
-import { getBookingServiceById } from '../lib/wix-apis/query-services.js';
+import { getBookingServiceById, queryBookingServices } from '../lib/wix-apis/query-services.js';
 import { listAvailabilityTimeSlots } from '../lib/wix-apis/list-availability-slots.js';
 import { provideWixBookingsService } from '../lib/services/wix-bookings-service.js';
 
@@ -50,6 +51,7 @@ const mockCalculateBookingCart = vi.mocked(calculateBookingCart);
 const mockPlaceBookingOrder = vi.mocked(placeBookingOrder);
 const mockCreateBookingRedirectSession = vi.mocked(createBookingRedirectSession);
 const mockGetBookingServiceById = vi.mocked(getBookingServiceById);
+const mockQueryBookingServices = vi.mocked(queryBookingServices);
 const mockListAvailabilityTimeSlots = vi.mocked(listAvailabilityTimeSlots);
 
 const mockClient = {} as Parameters<typeof provideWixBookingsService>[0];
@@ -175,5 +177,24 @@ describe('WixBookingsService.listSlots', () => {
         );
 
         vi.useRealTimers();
+    });
+});
+
+describe('WixBookingsService.listServices', () => {
+    /**
+     * Bug: listServices began requiring raw.appId === bookingAppId, dropping services whose
+     * record lacks appId. Found in: Design Log #58 code review (design said "behaviour unchanged").
+     * Expected: only hidden services are filtered; the server-side query already scopes by app.
+     */
+    it('should keep visible services whose raw record lacks appId', async () => {
+        mockQueryBookingServices.mockResolvedValue([
+            { _id: 'svc-a', name: 'A', type: 'APPOINTMENT' },
+            { _id: 'svc-b', name: 'B', type: 'APPOINTMENT', hidden: true },
+        ] as never);
+        const service = provideWixBookingsService(mockClient, config);
+
+        const services = await service.listServices();
+
+        expect(services.map((s) => s.id)).toEqual(['svc-a']);
     });
 });

@@ -44,6 +44,8 @@ the browser (the deprecated `wixForms.getFormSummary({ formId })` did, and leake
 - A hidden, other-app or unknown service answers `SERVICE_NOT_FOUND` (422); a malformed id
   `INVALID_INPUT`; any Wix failure `FORM_UNAVAILABLE` (the cause is in the server log only)
 - Results are memoized on the server for 5 minutes per service id
+- A newly hidden service's form may still be served for up to 5 minutes (server memo + browser
+  `Cache-Control: max-age=300`)
 
 - Ensure `wix-forms` is set up and API key has **Wix Forms** permission
 - A service's participant form is `form.id` in the Wix Bookings service. The all-zero id

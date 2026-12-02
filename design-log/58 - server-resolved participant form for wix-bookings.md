@@ -1,6 +1,6 @@
 # 58 - Server-Resolved Participant Form for wix-bookings
 
-Status: [Implemented] — design approved at design review (2026-12-02, Option B; Q6 approved); implemented 2026-12-02. **Live QA pending.**
+Status: [Implemented] — design approved at design review (2026-12-02, Option B; Q6 approved); implemented 2026-12-02. **Live QA passed 2026-12-02 (5/5); exports bug found and fixed.**
 
 Retires **accepted residual risk 3 of DL #47** ("`getFormSummary` returns the field schema of any form GUID on the site; retired by the bookings Phase 2 query") and is the **Phase 2** that DL #49 §4 and Q5 tracked. Packages: `@jay-framework/wix-bookings` (new query, owner) and `@jay-framework/wix-forms` (deprecate the public `getFormSummary` query). Paths are relative to `packages/`. Line numbers are for branch `bookings-participant-form-query` at `origin/main` `8e543b0`. jay is referenced only by its public surface (`@jay-framework/fullstack-component`: `makeJayQuery`, `withServices`, `withCaching`, `ActionError`, `createJayService`, `makeJayInit`; `@jay-framework/stack-server-runtime`: `getService`, `registerService`). jay behaviour cited below (status codes, cache headers, ActionError detection, plugin init ordered by `package.json` dependencies) was read from jay's current source, not the version this repo pins (`@jay-framework/fullstack-component ^0.26.4`); **re-check it against the pinned version at implementation** (Phase 1 tests cover the parts we rely on).
 
@@ -274,13 +274,13 @@ Run: all red (service, marker and query do not exist; no warning yet).
 
 ## Verification Criteria
 
-- [ ] Phase 1 tests red, then green; wix-bookings and wix-forms suites pass; root `yarn test`, `build:check-types`, `validate-plugin` for both packages. The `get-participant-form.jay-action` output schema declares `fields[]` (the `FormFieldSummaryView` shape), so `validate-plugin` checks it.
-- [ ] `grep -rn participant-form-service lib/index.client.ts lib/actions` (wix-bookings) matches only `participant-form-service-marker`.
-- [ ] `grep -rn getFormSummary wix-bookings/lib` → no match, and `grep -n "getParticipantForm({ serviceId: service.id })" wix-bookings/lib/components/booking-flow.ts` matches.
-- [ ] **Live QA on the testbed** (site `4f200321-…`, copy at `qa-testbed/`, packed tarballs): book "QA Consultation" → custom fields shown; network shows `wixBookings.getParticipantForm?serviceId=78ff9d4d-…` and **no** `wixForms.getFormSummary`. "QA Training Course" (default form) → built-in fields, no form request.
-- [ ] `curl -i` without cookie: `serviceId=../x` → **422** `INVALID_INPUT`, no `Cache-Control`; random GUID → **422** `SERVICE_NOT_FOUND`, no `Cache-Control`; QA Consultation id → 200 with fields and `Cache-Control: max-age=300`. `FORM_UNAVAILABLE`'s body (generic message, no form id, no Wix text) is checked by test 12, since it cannot be forced live without a dashboard change. Memo is checked by tests 7–8.
-- [ ] Deprecated `getFormSummary` still returns 200 for `bbb199c4-…` and logs one deprecation warning.
-- [ ] Booking still completes end to end for QA Consultation (visitor, `QA …` data, deleted afterwards).
+- [x] Phase 1 tests red, then green; wix-bookings and wix-forms suites pass; root `yarn test`, `build:check-types`, `validate-plugin` for both packages. The `get-participant-form.jay-action` output schema declares `fields[]` (the `FormFieldSummaryView` shape), so `validate-plugin` checks it.
+- [x] `grep -rn participant-form-service lib/index.client.ts lib/actions` (wix-bookings) matches only `participant-form-service-marker`.
+- [x] `grep -rn getFormSummary wix-bookings/lib` → no match, and `grep -n "getParticipantForm({ serviceId: service.id })" wix-bookings/lib/components/booking-flow.ts` matches.
+- [x] **Live QA on the testbed** (site `4f200321-…`, copy at `qa-testbed/`, packed tarballs): book "QA Consultation" → custom fields shown; network shows `wixBookings.getParticipantForm?serviceId=78ff9d4d-…` and **no** `wixForms.getFormSummary`. "QA Training Course" (default form) → built-in fields, no form request.
+- [x] `curl -i` without cookie: `serviceId=../x` → **422** `INVALID_INPUT`, no `Cache-Control`; random GUID → **422** `SERVICE_NOT_FOUND`, no `Cache-Control`; QA Consultation id → 200 with fields and `Cache-Control: max-age=300`. `FORM_UNAVAILABLE`'s body (generic message, no form id, no Wix text) is checked by test 12, since it cannot be forced live without a dashboard change. Memo is checked by tests 7–8.
+- [x] Deprecated `getFormSummary` still returns 200 for `bbb199c4-…` and logs one deprecation warning.
+- [x] Booking still completes end to end for QA Consultation (visitor, `QA …` data, deleted afterwards).
 
 ## Trade-offs
 
@@ -330,7 +330,7 @@ No deviation.
 ### What was built
 
 - `wix-bookings/lib/services/participant-form-service-marker.ts` (marker + interface), `participant-form-service.ts` (server-only resolver, per-instance promise memo: TTL 300 s, 200 entries, FIFO, injected clock).
-- `query-services.ts`: `RawBookingService.appId`, `isListedService`; `listServices` uses it for the post-query filter.
+- `query-services.ts`: `RawBookingService.appId`, `isListedService` (used by `getParticipantForm` only; see deviation 2).
 - `bookings-actions.ts`: `getParticipantForm` (GET, `withCaching({ maxAge: 300 })`, `INVALID_INPUT` / `SERVICE_NOT_FOUND` / `FORM_UNAVAILABLE`); `get-participant-form.jay-action`; `plugin.yaml` action + service; exports from both indexes (marker/type from `index.ts` only).
 - `init.ts`: registers the service with `getService(WIX_FORMS_SERVICE)`.
 - `booking-flow.ts`: `getParticipantForm({ serviceId: service.id })`; no `getFormSummary` import.
@@ -340,7 +340,7 @@ No deviation.
 ### Deviations
 
 1. **Verification grep `grep -rn getFormSummary wix-bookings/lib`** matches `getFormSummaryFields` (the server-side `WIX_FORMS_SERVICE` method the design uses). Checked with a whole-word grep instead (`grep -rnw getFormSummary` → no match).
-2. **`listServices` filter** now also checks `appId` in memory (via `isListedService`), as the design says; this relies on Wix returning `appId` in the service query (seen in the OQ-1 dump). Live QA confirms.
+2. **`listServices` filter** keeps filtering only `!item.hidden`, as the design specifies ("behaviour unchanged"); the server-side query already filters by app id. The first implementation also checked `appId` in memory via `isListedService`, which would drop any service whose record lacks `appId`; code review caught it and it was reverted (see "Review and QA fixes"). The `appId` check stays for `getParticipantForm` only.
 3. **Test count:** test 7/8 cases are split into separate `it`s (plus a `[]` memo-hit case and the marker import check), so the red/green counts below are per `it`, not per numbered item.
 
 ### Test results
@@ -350,7 +350,31 @@ No deviation.
 - wix-bookings 87/88 (same locale test), wix-forms 578/578. `yarn build` ✅, `yarn build:check-types` ✅, `validate-plugin` ✅ for wix-bookings and wix-forms. No example uses wix-bookings, so examples `validate` was not run.
 - Verification greps: `participant-form-service` in `lib/index.client.ts`/`lib/actions` matches only the marker; booking-flow grep matches.
 
+### Live QA (2026-12-02, QA testbed, packed tarballs)
+
+5/5 checks pass:
+
+1. Booking flow calls `wixBookings.getParticipantForm` (network), 5 fields shown; no `wixForms.getFormSummary` request.
+2. `curl -i`: QA Consultation → 200 with `Cache-Control: max-age=300`; `serviceId=../x` → 422 `INVALID_INPUT`; random GUID → 422 `SERVICE_NOT_FOUND`; neither 422 carries `Cache-Control`.
+3. Deprecated `getFormSummary` → 200 and one deprecation warning.
+4. `listServices` returns all 4 services.
+5. Full booking → 200 → checkout.
+
+**Finding:** `wix-bookings/package.json` `exports` lacked `./get-participant-form.jay-action`, so the dev server logged `[Actions] Could not resolve .jay-action file "get-participant-form.jay-action"` (the query still worked). Fixed below. A demo video was recorded.
+
+### Review and QA fixes (2026-12-02)
+
+Each fix has a test written first and seen red:
+
+- **Exports bug (QA):** new `test/package-exports.test.ts` checks every `.jay-action` in `plugin.yaml` is exported from `./dist/actions/…` and that the build copies `lib/actions/*.jay-action` there. Red for `get-participant-form.jay-action`; fixed by adding the export.
+- **`listServices` (code review, should-fix):** test "should keep visible services whose raw record lacks appId" — red (`[]`); fixed by filtering `!item.hidden` only.
+- **`maxEntries < 1` (nit):** `createParticipantFormService` now throws for a bound below 1; test red, then green.
+- **Agent-kit (nit):** `wix-bookings-troubleshooting.md` notes a newly hidden service's form may be served for up to 5 minutes (server memo + browser `max-age=300`).
+
+**Results:** `yarn build` ✅ (includes `validate-plugin` for every package). wix-bookings 94/95 — the one failure is the pre-existing locale test (`format.test.ts › formatSlotLabel`); 95/95 with `LC_ALL=en_US.UTF-8`. wix-forms 578/578.
+
+**jay-feedback candidate:** `validate-plugin` passes with the export removed (checked), so jay does not catch "`plugin.yaml` action file not exported by `package.json`". That is a candidate jay validation; this package's test covers it locally until then. jay was not changed.
+
 ### Pending
 
-- **Live QA on the testbed** (Verification Criteria: booking flow network, `curl -i` statuses and `Cache-Control`, deprecated query warning, end-to-end booking) and the `/demo-feature` video — not run in this session.
 - Removal of `getFormSummary` next release (§5 follow-up); DL #47 risk 3 stays open until then.

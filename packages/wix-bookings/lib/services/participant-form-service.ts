@@ -32,6 +32,11 @@ export function createParticipantFormService(
     deps: ParticipantFormServiceDeps,
 ): ParticipantFormService {
     const { now = Date.now, maxEntries = DEFAULT_MAX_ENTRIES, ttlMs = DEFAULT_TTL_MS } = deps;
+    if (maxEntries < 1) {
+        throw new Error(
+            `createParticipantFormService: maxEntries must be at least 1 (got ${maxEntries}); pass a positive bound or omit it for the default.`,
+        );
+    }
     const entries = new Map<string, MemoEntry>();
 
     function freshEntry(serviceId: string): MemoEntry | undefined {

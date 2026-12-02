@@ -129,6 +129,17 @@ describe('createParticipantFormService', () => {
     });
 
     describe('memo', () => {
+        it('should reject a maxEntries below 1', () => {
+            expect(() =>
+                createParticipantFormService({
+                    wixClient,
+                    config,
+                    formsService: fakeFormsService(),
+                    maxEntries: 0,
+                }),
+            ).toThrow(/maxEntries/);
+        });
+
         it('should not call Wix again for a second call within the TTL', async () => {
             respondWithService();
             const clock = fakeClock();
