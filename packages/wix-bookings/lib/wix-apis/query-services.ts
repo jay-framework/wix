@@ -80,6 +80,7 @@ export async function getBookingServiceById(
 /**
  * The services the site lists (DL #60): the configured booking app's, and not hidden. The appId
  * half of the rule is in each query's filter, so the predicate checks only `hidden`.
+ * Warning: a caller whose query does not filter by `appId` would treat another app's services as listed.
  */
 export function isListedService(service: RawBookingService): boolean {
     return !service.hidden;

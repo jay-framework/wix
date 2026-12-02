@@ -1,6 +1,6 @@
 # 60 - Participant Form: Service Visibility and Errors
 
-**Status:** [Implemented] — live QA pending
+**Status:** [Implemented] — live QA passed 2026-12-02 (L1–L7)
 **Approval:** design approved as written at design review (2026-12-02); `listSlots` in scope.
 **Package:** `@jay-framework/wix-bookings`
 **Builds on:** DL #51 (participant form read through Get Form, `wixBookings.getParticipantForm({ serviceId })`). Every DL #51 decision stands; this log only narrows which services the form path (and `listSlots`) accepts and how its refusals surface.
@@ -142,13 +142,13 @@ Client effect (`booking-flow.ts`): `getParticipantForm` throw → `FORM_UNAVAILA
 
 - **Unit:** all red tests above green; existing tests migrated per step 1b (GUID ids, `getListedServiceById` mock) with no change to what they assert, except the id-related changes listed in step 1b.
 - **Live QA** on the QA testbed copy (`qa-testbed/`, "Jay Forms QA Studio", service "QA Consultation"; packed tarballs of the branch; visitor session):
-  - L1 listed service: `/book` → slot → participant fields render; `getParticipantForm` 200.
-  - L2 `getParticipantForm?serviceId=not-a-guid` → 422 `INVALID_INPUT`.
-  - L3 random GUID → 422 `SERVICE_NOT_FOUND`.
-  - L4 a hidden service (dashboard change needs explicit permission; otherwise use an already-hidden service or skip and record it) → 422 with the same `code` and `message` as L3; `createBooking` for it → `FORM_UNAVAILABLE`, no booking created.
-  - L5 `listSlots` (curl): `serviceId=not-a-guid` → 422 `INVALID_INPUT`; random GUID → 422 `SERVICE_NOT_FOUND` with the same `code` and `message` as L3; hidden service (if L4 available) → same `code` and `message`; listed service → 200 with slots, and the `/book` slot list still renders.
-  - L6 mismatch: `createBooking` with a listed `serviceId` but a slot `scheduleId`/`eventId` taken from a hidden service (if L4 available). Expected: Wix rejects it, no booking created. If Wix accepts it, record a follow-up in Implementation Results; do not widen scope.
-  - L7 dev-server log shows no `INTERNAL_ERROR` for L2–L5.
+  - [x] L1 listed service: `/book` → slot → participant fields render; `getParticipantForm` 200.
+  - [x] L2 `getParticipantForm?serviceId=not-a-guid` → 422 `INVALID_INPUT`.
+  - [x] L3 random GUID → 422 `SERVICE_NOT_FOUND`.
+  - [x] L4 a hidden service (dashboard change needs explicit permission; otherwise use an already-hidden service or skip and record it) → 422 with the same `code` and `message` as L3; `createBooking` for it → `FORM_UNAVAILABLE`, no booking created.
+  - [x] L5 `listSlots` (curl): `serviceId=not-a-guid` → 422 `INVALID_INPUT`; random GUID → 422 `SERVICE_NOT_FOUND` with the same `code` and `message` as L3; hidden service (if L4 available) → same `code` and `message`; listed service → 200 with slots, and the `/book` slot list still renders.
+  - [x] L6 mismatch: `createBooking` with a listed `serviceId` but a slot `scheduleId`/`eventId` taken from a hidden service (if L4 available). Expected: Wix rejects it, no booking created. If Wix accepts it, record a follow-up in Implementation Results; do not widen scope.
+  - [x] L7 dev-server log shows no `INTERNAL_ERROR` for L2–L5.
 - Other-app case is covered by unit tests only (the QA site has one booking app).
 
 ## Scope Pre-mortem
@@ -169,6 +169,7 @@ Client effect (`booking-flow.ts`): `getParticipantForm` throw → `FORM_UNAVAILA
 ## Follow-ups (not in scope)
 
 - `listSlots` could use the looked-up service's own type instead of the caller-supplied `serviceType`, now that it fetches the service anyway.
+- The browser-only static-export paths (`createUncheckedBooking`, the context's `serviceById`) still use `getBookingServiceById` with no GUID or visibility check. This is by design (they run in the visitor's own client, with no server to guard), and is listed so readers don't take it for a gap.
 
 ## jay-feedback Decision
 
@@ -178,7 +179,7 @@ Client effect (`booking-flow.ts`): `getParticipantForm` throw → `FORM_UNAVAILA
 
 ## Implementation Results
 
-Implemented 2026-12-02 on `bookings-participant-form-hardening`. Live QA (L1–L7) and the demo video are pending.
+Implemented 2026-12-02 on `bookings-participant-form-hardening`. Live QA (L1–L7) passed 2026-12-02; see below.
 
 **What landed**
 - `lib/utils/service-id.ts`: `canonicalServiceId`, `requireServiceId`, `INVALID_SERVICE_ID_MESSAGE`.
@@ -197,3 +198,18 @@ Implemented 2026-12-02 on `bookings-participant-form-hardening`. Live QA (L1–L
 **Tests**
 - Red first: 90 of 210 wix-bookings tests failed before the code change (the new DL #60 tests, plus migrated tests whose production path still called `getBookingServiceById`), each for the expected reason (missing `ActionError` codes, unfiltered lookup, no id check).
 - After: wix-bookings 210/210 with `LC_ALL=en_US.UTF-8` (209/210 in the default locale: the known `formatSlotLabel` locale test); wix-forms 887/887. `yarn build` and `validate-plugin` pass for both; `tsc --noEmit` clean.
+
+**Live QA (2026-12-02, QA testbed)** — L1–L7 all PASS (packed tarballs of the branch, visitor session).
+- L1: full booking on a listed service, through to the checkout redirect.
+- L2: non-GUID `serviceId` → 422 `INVALID_INPUT` on `getParticipantForm`, `listSlots` and `createBooking`.
+- L3: random GUID → 422 `SERVICE_NOT_FOUND` on `getParticipantForm` and `listSlots`; `createBooking` → `FORM_UNAVAILABLE`.
+- L4: hidden service → identical `code` and `message` to L3; `createBooking` created no booking. The raw-form cache did not leak a just-hidden service.
+- L5: `listSlots` behaves the same for the hidden service; a listed service returns 200 with slots.
+- L6: a listed `serviceId` paired with a hidden service's `scheduleId` → Wix rejects it with 428; no booking created.
+- L7: no `INTERNAL_ERROR` in the dev-server log for L2–L5.
+- The QA service hidden for L4–L6 was restored afterwards. The QA testbed's `/book` page needed address bindings added (a testbed gap, not this change).
+
+**Findings outside scope**
+- (a) The L6 Wix 428 reaches the caller as HTTP 500 `INTERNAL_ERROR` with no dev-server log line, which makes it hard to diagnose. Follow-up candidate.
+- (b) In one QA attempt, re-booking an already-booked slot: Wix created a booking but `createBooking` returned 500 instead of the checkout redirect. Appears to be pre-existing booking-and-checkout behaviour. Follow-up candidate.
+- (c) Services on the default form id (all zeros) return the site's default booking form fields (6) — DL #51 behaviour, unchanged here.
