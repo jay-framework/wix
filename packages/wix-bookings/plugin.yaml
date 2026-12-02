@@ -12,6 +12,9 @@ services:
   - name: wix-bookings
     marker: WIX_BOOKINGS_SERVICE
     description: Server-side Bookings + ecom v2 checkout APIs
+  - name: wix-bookings-participant-form
+    marker: WIX_BOOKINGS_PARTICIPANT_FORM_SERVICE
+    description: Server-only lookup of a visible service's participant form fields (memoized 5 min)
 
 actions:
   - name: listServices
@@ -20,6 +23,8 @@ actions:
     action: list-slots.jay-action
   - name: createBooking
     action: create-booking.jay-action
+  - name: getParticipantForm
+    action: get-participant-form.jay-action
 
 setup: setupWixBookings
 agentkit: generateWixBookingsAgentKit

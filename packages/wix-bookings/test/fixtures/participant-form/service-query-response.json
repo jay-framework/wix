@@ -1,0 +1,15 @@
+{
+  "services": [
+    {
+      "id": "78ff9d4d-0f5a-4c1e-9d2b-6a1f3c2e8b10",
+      "appId": "13d21c63-b5ec-5912-8397-c3a5ddb27a97",
+      "name": "QA Consultation",
+      "type": "APPOINTMENT",
+      "hidden": false,
+      "form": {
+        "id": "bbb199c4-9f44-46e8-baaa-05e101851965",
+        "mobileSettings": { "hidden": false }
+      }
+    }
+  ]
+}

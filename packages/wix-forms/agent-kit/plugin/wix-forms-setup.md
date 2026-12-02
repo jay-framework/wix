@@ -1,4 +1,4 @@
-Wix Forms plugin setup — dynamic forms and shared getFormSummary action.
+Wix Forms plugin setup — dynamic forms and the (deprecated) getFormSummary query.
 
 ## What wix-forms provides
 
@@ -7,7 +7,7 @@ Per-form headless contracts (one per Wix form) and two server actions:
 - **form/&lt;slug&gt;** — one contract generated per Wix form at agent-kit time, with
   tags named after that form's fields. See `per-form-contracts.md` and
   `user-visible-messages.md` (Wix vs plugin copy, success/i18n).
-- **getFormSummary** — returns participant field schema for other plugins (e.g. wix-bookings)
+- **getFormSummary** — **deprecated**, removed in the next release. It returns the field schema of any form id the caller passes. Booking participant fields come from `wixBookings.getParticipantForm({ serviceId })` (wix-bookings); never pass a form id from the browser. Server code in another plugin can use `WIX_FORMS_SERVICE.getFormSummaryFields(formId)` with a form id it resolved itself
 - **submitForm** — submits form values to Wix Forms. If you call it yourself (not through the `wixForm` component), `await ensureSessionFresh()` from `@jay-framework/wix-server-client/client` first: a submit without the session cookie is refused
 - **`WixFormsService.isSubmittableForm(formId)`** — the same allowlist check `submitForm` runs. It expects the canonical id, the form GUID in lowercase: trim and lowercase project input first, or a differently cased id reads as not submittable.
 
@@ -103,24 +103,31 @@ page-provided values, custom-UI/multi-step, honeypot, non-string fields, and a
 server-side submit hook (verify the caller, write your own record, redirect) — see
 `rich-forms.md`.
 
-## Cross-plugin use: getFormSummary
+## Cross-plugin use: participant field summaries
 
-`wix-bookings` loads participant fields via `getFormSummary` — it does **not** use the `wix-form` UI on `/book`.
+`wix-bookings` loads participant fields with its own query — it does **not** use the `wix-form` UI on `/book`.
 
 ```typescript
+// ✅ the server resolves the service's form
+import { getParticipantForm } from '@jay-framework/wix-bookings';
+const { fields } = await getParticipantForm({ serviceId: service.id });
+
+// ❌ deprecated: the caller picks the form id
 import { getFormSummary } from '@jay-framework/wix-forms';
 ```
 
-Flow: user selects a booking service → `getFormSummary({ formId: service.formId })` → user fills participant fields → `createBooking`.
+Flow: user selects a booking service → `getParticipantForm({ serviceId })` (server: service → form id → `WIX_FORMS_SERVICE.getFormSummaryFields`) → user fills participant fields → `createBooking`. The deprecated `getFormSummary` logs one server warning and is removed in the next release.
+
+Field summaries (both paths):
 
 - **`required` is always `false`.** Wix's Form Summary API returns each field's `target`,
-  `label`, `type`, and options — not whether it is required — so `getFormSummary` cannot
+  `label`, `type`, and options — not whether it is required — so a summary cannot
   report it, and `createBooking` does not enforce it either. Mark fields you know are required
   (e.g. first name, email) in your jay-html.
 - **Only text-like fields are returned** (string, email, phone, number, URL). Address and other
   non-text fields are dropped, even when required.
-- An invalid or missing `formId` is refused with an `ActionError` `INVALID_INPUT` (a 4xx),
-  before any Wix call.
+- `getFormSummary` (deprecated) refuses an invalid or missing `formId` with an `ActionError`
+  `INVALID_INPUT` (a 4xx), before any Wix call.
 
 ## Config reference
 

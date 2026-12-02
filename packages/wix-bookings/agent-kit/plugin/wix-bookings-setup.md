@@ -12,7 +12,7 @@ One headless contract and three server actions:
 ## Prerequisites
 
 1. `@jay-framework/wix-server-client` configured (`config/.wix.yaml`)
-2. `@jay-framework/wix-forms` for participant field schema (`getFormSummary`)
+2. `@jay-framework/wix-forms` — the server uses its `WIX_FORMS_SERVICE` to load participant field schemas for `getParticipantForm`
 3. Wix site with Bookings app enabled and published
 
 ## Setup steps
@@ -132,7 +132,7 @@ With a page-script import (`key="booking"`), prefix the tags: `booking.bookingSt
 ## Server flow
 
 ```
-listServices → listSlots → getFormSummary (wix-forms) → createBooking
+listServices → listSlots → getParticipantForm({ serviceId }) → createBooking
   → POST /bookings/v2/bookings
   → POST /ecom/v2/carts
   → POST /ecom/v2/carts/{id}/calculate

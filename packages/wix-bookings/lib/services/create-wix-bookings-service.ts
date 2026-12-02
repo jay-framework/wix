@@ -17,7 +17,11 @@ import { calculateBookingCart } from '../wix-apis/calculate-cart.js';
 import { placeBookingOrder } from '../wix-apis/place-order.js';
 import { createBookingRedirectSession } from '../wix-apis/create-redirect-session.js';
 import { getBookingCheckoutUrl } from '../wix-apis/get-checkout-url.js';
-import { queryBookingServices, getBookingServiceById } from '../wix-apis/query-services.js';
+import {
+    queryBookingServices,
+    getBookingServiceById,
+    isListedService,
+} from '../wix-apis/query-services.js';
 import { listAvailabilityTimeSlots } from '../wix-apis/list-availability-slots.js';
 import { listEventTimeSlots } from '../wix-apis/list-event-time-slots.js';
 
@@ -57,7 +61,7 @@ export function createWixBookingsService(
         async listServices() {
             const items = await queryBookingServices(wixClient, config.bookingAppId);
             return items
-                .filter((item) => !item.hidden)
+                .filter((item) => isListedService(item, config.bookingAppId))
                 .map((item) => mapService(item as Parameters<typeof mapService>[0]));
         },
 

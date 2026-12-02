@@ -37,12 +37,19 @@ For local smoke tests, **All site permissions** is acceptable temporarily.
 
 ## Participant form fields empty
 
-Bookings loads participant fields via `getFormSummary` from `@jay-framework/wix-forms`:
+Bookings loads participant fields via `wixBookings.getParticipantForm({ serviceId })`. The server
+reads the service, takes its form id and loads the form through wix-forms. Never pass a form id from
+the browser (the deprecated `wixForms.getFormSummary({ formId })` did, and leaked any form's schema):
+
+- A hidden, other-app or unknown service answers `SERVICE_NOT_FOUND` (422); a malformed id
+  `INVALID_INPUT`; any Wix failure `FORM_UNAVAILABLE` (the cause is in the server log only)
+- Results are memoized on the server for 5 minutes per service id
 
 - Ensure `wix-forms` is set up and API key has **Wix Forms** permission
 - A service's participant form is `form.id` in the Wix Bookings service. The all-zero id
   (`00000000-0000-0000-0000-000000000000`) means the site default form: the plugin then shows its
-  built-in First name / Last name / Email fields and does not call `getFormSummary`
+  built-in First name / Last name / Email fields and does not call `getParticipantForm`
+  (called directly, the query returns `{ fields: [] }` for such a service)
 - `formId` in `agent-kit/references/wix-bookings/services.yaml` is empty for those default-form services
 - Changed a service in the dashboard (e.g. assigned a custom form) and the page still shows the old
   data: the services list is slow-rendered and stays fresh for 10 minutes. Restart the dev server,

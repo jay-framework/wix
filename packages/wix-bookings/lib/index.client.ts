@@ -3,7 +3,12 @@
  */
 export { init } from './init.js';
 export { bookingFlow } from './components/booking-flow.js';
-export { listServices, listSlots, createBooking } from './actions/bookings-actions.js';
+export {
+    listServices,
+    listSlots,
+    createBooking,
+    getParticipantForm,
+} from './actions/bookings-actions.js';
 export type {
     BookingServiceView,
     BookingSlotView,

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Deprecated
+
+- **`wixForms.getFormSummary` is deprecated and will be removed in the next release.** It returns
+  the field schema of any form id the caller passes. Booking participant fields now come from
+  `wixBookings.getParticipantForm({ serviceId })` in `@jay-framework/wix-bookings`, which resolves
+  the form on the server. The query still works this release and logs one server warning on first
+  use. Server code can keep using `WIX_FORMS_SERVICE.getFormSummaryFields(formId)`.
+
 ### Fixes
 
 - **The honeypot trips when a bot sets its value without typing.** The form now also reads the

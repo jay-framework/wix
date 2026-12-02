@@ -1,8 +1,11 @@
 import { makeJayInit } from '@jay-framework/fullstack-component';
-import { getService } from '@jay-framework/stack-server-runtime';
+import { getService, registerService } from '@jay-framework/stack-server-runtime';
 import { WIX_CLIENT_SERVICE } from '@jay-framework/wix-server-client';
+import { WIX_FORMS_SERVICE } from '@jay-framework/wix-forms';
 import { loadWixBookingsConfig } from './config-loader.js';
 import { provideWixBookingsService } from './services/wix-bookings-service.js';
+import { createParticipantFormService } from './services/participant-form-service.js';
+import { WIX_BOOKINGS_PARTICIPANT_FORM_SERVICE } from './services/participant-form-service-marker.js';
 import { provideWixBookingsContext } from './contexts/wix-bookings-context.js';
 import type { WixBookingsConfig } from './config-loader.js';
 
@@ -12,6 +15,14 @@ export const init = makeJayInit()
         const wixClient = getService(WIX_CLIENT_SERVICE);
         const config = loadWixBookingsConfig(process.cwd());
         provideWixBookingsService(wixClient, config);
+        registerService(
+            WIX_BOOKINGS_PARTICIPANT_FORM_SERVICE,
+            createParticipantFormService({
+                wixClient,
+                config,
+                formsService: getService(WIX_FORMS_SERVICE),
+            }),
+        );
         console.log(`[wix-bookings] Booking app ID: ${config.bookingAppId}`);
         console.log('[wix-bookings] Server initialization complete');
         return { config };

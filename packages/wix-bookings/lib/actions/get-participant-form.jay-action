@@ -1,0 +1,12 @@
+name: getParticipantForm
+description: Participant form fields of a visible booking service, resolved on the server from the service id (never pass a form id). Empty for a service on the site default form.
+
+inputSchema:
+  serviceId: string
+
+outputSchema:
+  fields:
+    - target: string
+      label: string
+      type: enum(STRING | EMAIL | PHONE | NUMBER | URL)
+      required: boolean

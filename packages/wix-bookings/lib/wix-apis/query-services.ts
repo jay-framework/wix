@@ -9,6 +9,7 @@ export interface RawBookingService {
     name?: string;
     type?: string;
     description?: string;
+    appId?: string;
     hidden?: boolean;
     payment?: {
         fixed?: { price?: { currency?: string; value?: string } };
@@ -74,4 +75,9 @@ export async function getBookingServiceById(
         },
     });
     return result.services?.[0];
+}
+
+/** A service the site lists: not hidden and owned by the configured booking app. */
+export function isListedService(raw: RawBookingService, bookingAppId: string): boolean {
+    return !raw.hidden && raw.appId === bookingAppId;
 }

@@ -106,7 +106,9 @@ On a phone field, branch on both `PHONE` and `PHONE_COUNTRY` (or show `{field.er
 
 Never test `error` text (`if="contact.email.error === '…'"`); branch on `errorRule`. Write `REQUIRED` copy that still reads correctly while the field holds text (see `rich-forms.md` §3).
 
-## `getFormSummary` (bookings / participant fields)
+## `validateFormSummaryField` (bookings / participant fields)
+
+Booking participant fields come from `wixBookings.getParticipantForm({ serviceId })`; the wix-forms `getFormSummary` query is **deprecated** (removed in the next release).
 
 `validateFormSummaryField` uses the same English validation patterns. That path is separate from the page `wixForm` UI; bookings integration is covered by the setup guide (`wix-forms-setup.md`) shipped in the `@jay-framework/wix-forms` package.
 

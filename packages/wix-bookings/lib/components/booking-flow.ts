@@ -26,8 +26,8 @@ import type {
     BookingServiceView,
     BookingSlotView,
 } from '../types.js';
-import { createBooking, listSlots } from '../actions/bookings-actions.js';
-import { getFormSummary, validateFormSummaryField } from '@jay-framework/wix-forms';
+import { createBooking, getParticipantForm, listSlots } from '../actions/bookings-actions.js';
+import { validateFormSummaryField } from '@jay-framework/wix-forms';
 import {
     SLOW_RENDER_TTL,
     SLOW_RENDER_GRACE,
@@ -216,7 +216,7 @@ function BookingFlowInteractive(
                 return;
             }
 
-            const result = await getFormSummary({ formId: service.formId });
+            const result = await getParticipantForm({ serviceId: service.id });
             setFormFields(
                 result.fields.map((field) => ({
                     target: field.target,

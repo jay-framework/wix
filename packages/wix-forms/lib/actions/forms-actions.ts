@@ -7,9 +7,17 @@ import { identitySubmitDeps, runSubmission, selectHook } from '../submission/run
 import type { SubmitFormResult, SubmitRequestInput } from '../types.js';
 import { canonicalFormId } from '../utils/form-id.js';
 
+let deprecationWarned = false;
+
+/**
+ * @deprecated Use `wixBookings.getParticipantForm({ serviceId })` from `@jay-framework/wix-bookings`:
+ * it resolves the participant form on the server, so callers never choose a form id (DL#58).
+ * This query is removed in the next release.
+ */
 export const getFormSummary = makeJayQuery('wixForms.getFormSummary')
     .withServices(WIX_FORMS_SERVICE)
     .withHandler(async (input: { formId?: string }, forms) => {
+        warnDeprecatedOnce();
         const formId = requireSummaryFormId(input.formId);
         const fields = await forms.getFormSummaryFields(formId);
         return { fields };
@@ -47,4 +55,14 @@ function requireSummaryFormId(formId: string | undefined): string {
         throw new ActionError('INVALID_INPUT', 'Form ID is not a valid Wix form id.');
     }
     return formId;
+}
+
+/** Fixed text only — never the form id or any caller input. */
+function warnDeprecatedOnce() {
+    if (deprecationWarned) return;
+    deprecationWarned = true;
+    console.warn(
+        '[wix-forms] wixForms.getFormSummary is deprecated and will be removed in the next release. ' +
+            'Use wixBookings.getParticipantForm({ serviceId }) for booking participant forms.',
+    );
 }
