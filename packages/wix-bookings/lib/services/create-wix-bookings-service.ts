@@ -37,6 +37,8 @@ import { getBookingCheckoutUrl } from '../wix-apis/get-checkout-url.js';
 import {
     queryBookingServices,
     getBookingServiceById,
+    getListedServiceById,
+    isListedService,
     type RawBookingService,
 } from '../wix-apis/query-services.js';
 import { listAvailabilityTimeSlots } from '../wix-apis/list-availability-slots.js';
@@ -49,7 +51,13 @@ import {
     supportedParticipantValues,
     toFormFieldView,
 } from '../utils/participant-form.js';
-import { describeUnsupportedForm, FORM_UNAVAILABLE_MESSAGE } from '../utils/booking-outcome.js';
+import { ActionError } from '@jay-framework/fullstack-component';
+import {
+    describeUnsupportedForm,
+    FORM_UNAVAILABLE_MESSAGE,
+    SERVICE_NOT_FOUND_MESSAGE,
+} from '../utils/booking-outcome.js';
+import { requireServiceId } from '../utils/service-id.js';
 import { createParticipantFormLoader } from './participant-form-source.js';
 
 interface CheckedParticipantForm {
@@ -125,7 +133,9 @@ export function createWixBookingsService(
         let service: RawBookingService | undefined;
         let participantForm: ProjectedForm<BookingFormFieldView>;
         try {
-            service = await getBookingServiceById(wixClient, input.serviceId);
+            // Missing, hidden or another app's service → undefined → loadParticipantForm throws
+            // → formUnavailable, and Wix Create Booking is never called (DL #60).
+            service = await getListedServiceById(wixClient, input.serviceId, config.bookingAppId);
             const { formId, rawForm } = await loadParticipantForm(service, forms);
             const options = await projectionOptionsFor(rawForm, forms);
             participantForm = projectParticipantForm(rawForm, formId, warnOnce, options);
@@ -161,15 +171,25 @@ export function createWixBookingsService(
         };
     }
 
+    /** The listed service, or ActionError SERVICE_NOT_FOUND: one answer for missing, hidden, other app (DL #60). */
+    async function requireListedService(serviceId: unknown): Promise<RawBookingService> {
+        const service = await getListedServiceById(wixClient, serviceId, config.bookingAppId);
+        if (!service) throw new ActionError('SERVICE_NOT_FOUND', SERVICE_NOT_FOUND_MESSAGE);
+        return service;
+    }
+
     return {
         async listServices() {
             const items = await queryBookingServices(wixClient, config.bookingAppId);
             return items
-                .filter((item) => !item.hidden)
+                .filter(isListedService)
                 .map((item) => mapService(item as Parameters<typeof mapService>[0]));
         },
 
-        async listSlots({ serviceId, serviceType, timezone, windowDays }) {
+        async listSlots({ serviceId: rawServiceId, serviceType, timezone, windowDays }) {
+            const serviceId = requireServiceId(rawServiceId);
+            // Sequential on purpose: no availability call for a service the site does not list (DL #60 Q7).
+            await requireListedService(serviceId);
             const now = new Date();
             const tz = timezone ?? 'UTC';
             const from = localDateStrInTimeZone(now, tz);
@@ -210,17 +230,16 @@ export function createWixBookingsService(
         },
 
         async getParticipantForm(serviceId, forms) {
-            // The id goes into a query filter: an object here could widen it (DL #51 Q15).
-            if (typeof serviceId !== 'string' || !serviceId) {
-                throw new Error('Service ID is missing.');
-            }
-            const service = await getBookingServiceById(wixClient, serviceId);
+            // getListedServiceById refuses a non-GUID id before any Wix call (DL #51 Q15, DL #60).
+            const service = await requireListedService(serviceId);
             const { formId, rawForm } = await loadParticipantForm(service, forms);
             const options = await projectionOptionsFor(rawForm, forms);
             return projectParticipantForm(rawForm, formId, warnOnce, options);
         },
 
-        async createBooking(input, forms) {
+        async createBooking(rawInput, forms) {
+            // Above checkParticipantForm's try, whose catch would turn INVALID_INPUT into formUnavailable.
+            const input = { ...rawInput, serviceId: requireServiceId(rawInput?.serviceId) };
             const checked = await checkParticipantForm(input, forms);
             if ('outcome' in checked) return checked;
             return bookAndCheckout(

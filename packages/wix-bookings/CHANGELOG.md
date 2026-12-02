@@ -36,3 +36,11 @@
   `TEXT_INPUT` field with format `PHONE` is now a `PHONE` participant field (phone checks, E.164,
   config `defaultPhoneCountry`), so a required one no longer disables booking with
   `FORM_UNSUPPORTED` (wix-forms DL #51 addendum).
+- **Hidden and other-app services no longer expose a participant form or slots, nor accept a
+  booking** (DL #60). `getParticipantForm`, `listSlots` and `createBooking` resolve only services
+  `listServices` lists (the configured booking app's, not hidden). An unlisted, hidden or missing
+  service gives one answer: `getParticipantForm` / `listSlots` throw `SERVICE_NOT_FOUND`
+  ("Booking service not found.", HTTP 422, was a 500 for a missing service); `createBooking`
+  returns `formUnavailable` / `FORM_UNAVAILABLE` without calling Wix. A service id that is not a GUID
+  (or a null input) is now `INVALID_INPUT` (HTTP 422) on all three; the message changed from
+  "Service ID is missing." to "Service ID is not a valid service id.".
