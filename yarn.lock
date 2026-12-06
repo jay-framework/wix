@@ -2219,53 +2219,56 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@jay-framework/a11y-validator@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/a11y-validator@npm:0.26.7"
+"@jay-framework/a11y-validator@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/a11y-validator@npm:0.26.8"
+  dependencies:
+    postcss: "npm:^8.5.6"
+    postcss-selector-parser: "npm:^7.1.0"
   peerDependencies:
-    "@jay-framework/compiler-shared": ^0.26.7
-  checksum: 10/ab342fa4cca086f3dc495d25420eed1696f9fded870884589ad6d4ceffc9e57b8490116380a4c0fca3a0daa01e0578664f892035c74c8d8a56b0cfe559107858
+    "@jay-framework/compiler-shared": ^0.26.8
+  checksum: 10/c9fcd4d2b643c6a53e5f68c4e643bb1087e83f14b7259143d60e1097d1b5e2d8963ac3de09db64a01f02575c44ad3857925250b95d72d34498f24f241636ff20
   languageName: node
   linkType: hard
 
-"@jay-framework/compiler-analyze-exported-types@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/compiler-analyze-exported-types@npm:0.26.7"
+"@jay-framework/compiler-analyze-exported-types@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/compiler-analyze-exported-types@npm:0.26.8"
   dependencies:
-    "@jay-framework/compiler-shared": "npm:^0.26.7"
-    "@jay-framework/component": "npm:^0.26.7"
-    "@jay-framework/runtime": "npm:^0.26.7"
-    "@jay-framework/secure": "npm:^0.26.7"
+    "@jay-framework/compiler-shared": "npm:^0.26.8"
+    "@jay-framework/component": "npm:^0.26.8"
+    "@jay-framework/runtime": "npm:^0.26.8"
+    "@jay-framework/secure": "npm:^0.26.8"
     "@types/js-yaml": "npm:^4.0.9"
     change-case: "npm:^4.1.2"
     js-yaml: "npm:^4.1.0"
     node-html-parser: "npm:^6.1.12"
     pluralize: "npm:^8.0.0"
     typescript: "npm:^5.3.3"
-  checksum: 10/41cad74ec24b0e740cf12e0772bbe288c9da7f50648a8af7a080789073e9603b849ae17ead46f5e85ba0b705807ed88e9817005acce918afe71c3d9659c00e24
+  checksum: 10/4a627b125a81285bc341d2a85dac4dfcf25a5b9336a8b9cd44df686dfbf9602e921ec2c2aa4a8a07dc98a777e36c6c88a38725553ead056956d04ac28ff3b367
   languageName: node
   linkType: hard
 
-"@jay-framework/compiler-inline-composition@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/compiler-inline-composition@npm:0.26.7"
+"@jay-framework/compiler-inline-composition@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/compiler-inline-composition@npm:0.26.8"
   dependencies:
     node-html-parser: "npm:^6.1.12"
     postcss: "npm:^8.5.6"
-  checksum: 10/94225104d8b97aa580517ea753a842bae0d2b50475e6759348562dc0edab1dddf7d27b44888264f3673e40ce448063d12a1bb03d3a958e778d49bade35546e60
+  checksum: 10/d5f443534e136fdb6d2bb20ff72eec0c3f24bc3453ef912a1d636f3ec6ec4fca62b89ed978b42a596e27317de00cae1b5618095700a1acedbe5c158266476756
   languageName: node
   linkType: hard
 
-"@jay-framework/compiler-jay-html@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/compiler-jay-html@npm:0.26.7"
+"@jay-framework/compiler-jay-html@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/compiler-jay-html@npm:0.26.8"
   dependencies:
-    "@jay-framework/compiler-analyze-exported-types": "npm:^0.26.7"
-    "@jay-framework/compiler-shared": "npm:^0.26.7"
-    "@jay-framework/component": "npm:^0.26.7"
-    "@jay-framework/logger": "npm:^0.26.7"
-    "@jay-framework/runtime": "npm:^0.26.7"
-    "@jay-framework/secure": "npm:^0.26.7"
+    "@jay-framework/compiler-analyze-exported-types": "npm:^0.26.8"
+    "@jay-framework/compiler-shared": "npm:^0.26.8"
+    "@jay-framework/component": "npm:^0.26.8"
+    "@jay-framework/logger": "npm:^0.26.8"
+    "@jay-framework/runtime": "npm:^0.26.8"
+    "@jay-framework/secure": "npm:^0.26.8"
     "@types/js-yaml": "npm:^4.0.9"
     change-case: "npm:^4.1.2"
     he: "npm:^1.2.0"
@@ -2275,33 +2278,33 @@ __metadata:
     pluralize: "npm:^8.0.0"
     style-to-object: "npm:^1.0.8"
     typescript: "npm:^5.3.3"
-  checksum: 10/c3bd493780f6991554b6981266169679519f1e23a64566c7c8bf812657dda7b06bcedefc30656cab2f843ffee4138625ba25302e52c53e0deaccdedb89a90fe1
+  checksum: 10/798adbd4e81693483fc2de4c00feb62a8eb207ce2622e0884431b2d1bd35a5fda24ab949bb577e6a485af36a4354c1364bf8beb2e0abadef966acf915bf70823
   languageName: node
   linkType: hard
 
-"@jay-framework/compiler-jay-stack@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/compiler-jay-stack@npm:0.26.7"
+"@jay-framework/compiler-jay-stack@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/compiler-jay-stack@npm:0.26.8"
   dependencies:
-    "@jay-framework/compiler": "npm:^0.26.7"
-    "@jay-framework/compiler-shared": "npm:^0.26.7"
-    "@jay-framework/logger": "npm:^0.26.7"
-    "@jay-framework/typescript-bridge": "npm:^0.26.7"
-    "@jay-framework/vite-plugin": "npm:^0.26.7"
+    "@jay-framework/compiler": "npm:^0.26.8"
+    "@jay-framework/compiler-shared": "npm:^0.26.8"
+    "@jay-framework/logger": "npm:^0.26.8"
+    "@jay-framework/typescript-bridge": "npm:^0.26.8"
+    "@jay-framework/vite-plugin": "npm:^0.26.8"
     typescript: "npm:^5.3.3"
     vite: "npm:^6.4.4"
-  checksum: 10/fecb595a9dedb0418a7f15887f84337c7484087d603c6f7d6fd027bb44e455b246836da04c12486c29dbb9c8d2b3417648a5681f832989eac4b72f5ae26ad12d
+  checksum: 10/383368c4ab524a48ff8a70fb45466b286308033c3a23f37066323cbe7fe9082e79a2e2791af7ed306d9bfebe8056458f06b581595a5653ae885a099b2e1a47f6
   languageName: node
   linkType: hard
 
-"@jay-framework/compiler-shared@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/compiler-shared@npm:0.26.7"
+"@jay-framework/compiler-shared@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/compiler-shared@npm:0.26.8"
   dependencies:
-    "@jay-framework/component": "npm:^0.26.7"
-    "@jay-framework/runtime": "npm:^0.26.7"
-    "@jay-framework/secure": "npm:^0.26.7"
-    "@jay-framework/typescript-bridge": "npm:^0.26.7"
+    "@jay-framework/component": "npm:^0.26.8"
+    "@jay-framework/runtime": "npm:^0.26.8"
+    "@jay-framework/secure": "npm:^0.26.8"
+    "@jay-framework/typescript-bridge": "npm:^0.26.8"
     "@types/js-yaml": "npm:^4.0.9"
     change-case: "npm:^4.1.2"
     js-beautify: "npm:^1.14.11"
@@ -2311,20 +2314,20 @@ __metadata:
     pluralize: "npm:^8.0.0"
     prettier: "npm:^3.6.2"
     typescript: "npm:^5.3.3"
-  checksum: 10/7ff06c5c573a714541e8b18e444dea3d010b57f36191a6c2ca7d72b4d402c1ccf7b202b84980b193a92af99508d058f15c566525c019bf93fc661c81976069df
+  checksum: 10/de7ddf69fa7566f0a52e2c8216a992c2087505382c3e1c207ef6627b5a428a796030c5a1787f89012ae4faf67145802422a23f379d7596669516a70ef08ac5c2
   languageName: node
   linkType: hard
 
-"@jay-framework/compiler@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/compiler@npm:0.26.7"
+"@jay-framework/compiler@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/compiler@npm:0.26.8"
   dependencies:
-    "@jay-framework/compiler-analyze-exported-types": "npm:^0.26.7"
-    "@jay-framework/compiler-jay-html": "npm:^0.26.7"
-    "@jay-framework/compiler-shared": "npm:^0.26.7"
-    "@jay-framework/component": "npm:^0.26.7"
-    "@jay-framework/runtime": "npm:^0.26.7"
-    "@jay-framework/secure": "npm:^0.26.7"
+    "@jay-framework/compiler-analyze-exported-types": "npm:^0.26.8"
+    "@jay-framework/compiler-jay-html": "npm:^0.26.8"
+    "@jay-framework/compiler-shared": "npm:^0.26.8"
+    "@jay-framework/component": "npm:^0.26.8"
+    "@jay-framework/runtime": "npm:^0.26.8"
+    "@jay-framework/secure": "npm:^0.26.8"
     "@types/js-yaml": "npm:^4.0.9"
     change-case: "npm:^4.1.2"
     js-yaml: "npm:^4.1.0"
@@ -2332,103 +2335,103 @@ __metadata:
     pluralize: "npm:^8.0.0"
     style-to-object: "npm:^1.0.8"
     typescript: "npm:^5.3.3"
-  checksum: 10/71b4abc90ac738c21a817baefa9d79c277ce1c1449465c00ac99248c8ca30dbaa17c6b53c7f4fe9312765c4bad76bd92b69e154bf876f5ace08789fe7bf79d8f
+  checksum: 10/61a452f361260f530c0a763c5721260a297f73b552ac315d52019ccc304635608a0550bbd00e4017d12b994d989bd18cfcb01e489212d9dff426d4068cbf3559
   languageName: node
   linkType: hard
 
-"@jay-framework/component@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/component@npm:0.26.7"
+"@jay-framework/component@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/component@npm:0.26.8"
   dependencies:
-    "@jay-framework/json-patch": "npm:^0.26.7"
-    "@jay-framework/reactive": "npm:^0.26.7"
-    "@jay-framework/runtime": "npm:^0.26.7"
-  checksum: 10/cbdca753c3ab6df678f73380546c580983b3b199f746b47c08ea2c678611a4e0e03376efd76b3cce4e114411597ffaa28705147a27ceaa7bb54b1bd5cff172af
+    "@jay-framework/json-patch": "npm:^0.26.8"
+    "@jay-framework/reactive": "npm:^0.26.8"
+    "@jay-framework/runtime": "npm:^0.26.8"
+  checksum: 10/f1124549f7626ca59d896fee9c2c37bdd67ee34255e0b7929eb82a4abc177e09ba2aedf5510162bbb578d179a682877e959bad96f7f085b35b2dbcd52b60e66d
   languageName: node
   linkType: hard
 
-"@jay-framework/dev-server@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/dev-server@npm:0.26.7"
+"@jay-framework/dev-server@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/dev-server@npm:0.26.8"
   dependencies:
-    "@jay-framework/compiler-jay-stack": "npm:^0.26.7"
-    "@jay-framework/compiler-shared": "npm:^0.26.7"
-    "@jay-framework/component": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/logger": "npm:^0.26.7"
-    "@jay-framework/runtime": "npm:^0.26.7"
-    "@jay-framework/stack-client-runtime": "npm:^0.26.7"
-    "@jay-framework/stack-route-scanner": "npm:^0.26.7"
-    "@jay-framework/stack-server-build": "npm:^0.26.7"
-    "@jay-framework/stack-server-runtime": "npm:^0.26.7"
-    "@jay-framework/view-state-merge": "npm:^0.26.7"
+    "@jay-framework/compiler-jay-stack": "npm:^0.26.8"
+    "@jay-framework/compiler-shared": "npm:^0.26.8"
+    "@jay-framework/component": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/logger": "npm:^0.26.8"
+    "@jay-framework/runtime": "npm:^0.26.8"
+    "@jay-framework/stack-client-runtime": "npm:^0.26.8"
+    "@jay-framework/stack-route-scanner": "npm:^0.26.8"
+    "@jay-framework/stack-server-build": "npm:^0.26.8"
+    "@jay-framework/stack-server-runtime": "npm:^0.26.8"
+    "@jay-framework/view-state-merge": "npm:^0.26.8"
     busboy: "npm:^1.6.0"
     vite: "npm:^6.4.4"
-  checksum: 10/524433046f26092c5a1c1325270b2b4764c6ba4d9007b506e46b5715366e919f5bed53b4314136d25c21e3677224157cbadb071bbd8a0af158f5c2b5a3a698dc
+  checksum: 10/7441cc39aebb9cda54bc5d71dbc78a6af59aac7d196544a64d34f9c09bde9ffb9fd6ffceed6114f77b33eaf28899c8b9bcd39181e31ad279dd28401949c28153
   languageName: node
   linkType: hard
 
-"@jay-framework/fullstack-component@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/fullstack-component@npm:0.26.7"
+"@jay-framework/fullstack-component@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/fullstack-component@npm:0.26.8"
   dependencies:
-    "@jay-framework/component": "npm:^0.26.7"
-    "@jay-framework/runtime": "npm:^0.26.7"
-  checksum: 10/6dcd9298d81a1197ef2cae9ef94884b81de4637297641c6bb222cd280c275ec7fc04dd3b47579419f208fdbec78bdca181d25257840a4b2d78b793d7e1f66a30
+    "@jay-framework/component": "npm:^0.26.8"
+    "@jay-framework/runtime": "npm:^0.26.8"
+  checksum: 10/790871ea6f809bf61b172c26955f9fb1b81f37cf53d8c7d1b4ba0b394c53e44dbb15f5769f74b9439fb10e3ad9c2a5a811c827acec0260fe03c26d1cade4ea8a
   languageName: node
   linkType: hard
 
-"@jay-framework/gemini-agent-plugin@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/gemini-agent-plugin@npm:0.26.7"
+"@jay-framework/gemini-agent-plugin@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/gemini-agent-plugin@npm:0.26.8"
   dependencies:
     "@google/genai": "npm:^2.28.0"
-    "@jay-framework/component": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/logger": "npm:^0.26.7"
-    "@jay-framework/runtime": "npm:^0.26.7"
-    "@jay-framework/runtime-automation": "npm:^0.26.7"
-    "@jay-framework/stack-client-runtime": "npm:^0.26.7"
-    "@jay-framework/stack-server-runtime": "npm:^0.26.7"
+    "@jay-framework/component": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/logger": "npm:^0.26.8"
+    "@jay-framework/runtime": "npm:^0.26.8"
+    "@jay-framework/runtime-automation": "npm:^0.26.8"
+    "@jay-framework/stack-client-runtime": "npm:^0.26.8"
+    "@jay-framework/stack-server-runtime": "npm:^0.26.8"
     js-yaml: "npm:^4.1.0"
-  checksum: 10/490af3799214185319bc187be86c72b4d8b5ab9c141bb1f2b155584890d0e3d9c85103d556b24a0927fb6466179026ff28c296a937727e34549b60e43331b21b
+  checksum: 10/90cd8f7875b41766f3b5ddac0c086805946f5a07e77f91c6448ffbfdbccaa5164002b6d6ed657cede9e50ea05fe7ba3b8426e9011454ce1f87a70bfeb17949f3
   languageName: node
   linkType: hard
 
-"@jay-framework/jay-cli@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/jay-cli@npm:0.26.7"
+"@jay-framework/jay-cli@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/jay-cli@npm:0.26.8"
   dependencies:
-    "@jay-framework/compiler": "npm:^0.26.7"
-    "@jay-framework/logger": "npm:^0.26.7"
-    "@jay-framework/rollup-plugin": "npm:^0.26.7"
+    "@jay-framework/compiler": "npm:^0.26.8"
+    "@jay-framework/logger": "npm:^0.26.8"
+    "@jay-framework/rollup-plugin": "npm:^0.26.8"
     chalk: "npm:^4.1.2"
     commander: "npm:^14.0.0"
     glob: "npm:^10.4.5"
     rollup: "npm:^4.22.4"
   bin:
     jay-cli: dist/index.js
-  checksum: 10/b9748f6a6b4ced618fa892042ae7374d5b0a48f0d01034aefbe26c43d660b1df7e8d8aad1e0f0c1b75b53ec271ac73e0ce8c163c1e291f675b4d8cdccc23185b
+  checksum: 10/088a2f3f15447758cbf7449060f73953a2b166ab34e87c5e6ebe02d71d9a4adb9360039859a151c1e332bf08652d64ba31262f0b0482c16c73e237128db8c9d7
   languageName: node
   linkType: hard
 
-"@jay-framework/jay-stack-cli@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/jay-stack-cli@npm:0.26.7"
+"@jay-framework/jay-stack-cli@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/jay-stack-cli@npm:0.26.8"
   dependencies:
     "@inquirer/prompts": "npm:^8.5.2"
-    "@jay-framework/compiler-inline-composition": "npm:^0.26.7"
-    "@jay-framework/compiler-jay-html": "npm:^0.26.7"
-    "@jay-framework/compiler-shared": "npm:^0.26.7"
-    "@jay-framework/dev-server": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/logger": "npm:^0.26.7"
-    "@jay-framework/plugin-validator": "npm:^0.26.7"
-    "@jay-framework/production-build": "npm:^0.26.7"
-    "@jay-framework/production-server": "npm:^0.26.7"
-    "@jay-framework/stack-route-scanner": "npm:^0.26.7"
-    "@jay-framework/stack-server-build": "npm:^0.26.7"
-    "@jay-framework/stack-server-runtime": "npm:^0.26.7"
+    "@jay-framework/compiler-inline-composition": "npm:^0.26.8"
+    "@jay-framework/compiler-jay-html": "npm:^0.26.8"
+    "@jay-framework/compiler-shared": "npm:^0.26.8"
+    "@jay-framework/dev-server": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/logger": "npm:^0.26.8"
+    "@jay-framework/plugin-validator": "npm:^0.26.8"
+    "@jay-framework/production-build": "npm:^0.26.8"
+    "@jay-framework/production-server": "npm:^0.26.8"
+    "@jay-framework/stack-route-scanner": "npm:^0.26.8"
+    "@jay-framework/stack-server-build": "npm:^0.26.8"
+    "@jay-framework/stack-server-runtime": "npm:^0.26.8"
     chalk: "npm:^4.1.2"
     commander: "npm:^14.0.0"
     express: "npm:^5.0.1"
@@ -2439,7 +2442,7 @@ __metadata:
     yaml: "npm:^2.3.4"
   bin:
     jay-stack-cli: dist/index.js
-  checksum: 10/df9c5527ffea7d92c2ed9a371ea800c55e3e7869c92af8d73fb7d6cbbe3d4fde0fa7a19c00d211b609fa3a9a816c5281d715a249bd282c72ccf05591b04e2f72
+  checksum: 10/b35bc5174e90ebd20fc3604dc54ff0165d9a3c7a962fb165a1a4f846c840c54935dd8954502983f14d4f6172f48530b662c5a788790d923d560dc85f7b8c6665
   languageName: node
   linkType: hard
 
@@ -2448,7 +2451,7 @@ __metadata:
   resolution: "@jay-framework/jay-wix-packages@workspace:."
   dependencies:
     "@inquirer/prompts": "npm:^8.5.2"
-    "@jay-framework/jay-stack-cli": "npm:^0.26.7"
+    "@jay-framework/jay-stack-cli": "npm:^0.26.8"
     commander: "npm:^14.0.0"
     esbuild: "npm:^0.20.0"
     prettier: "npm:^3.2.4"
@@ -2457,245 +2460,245 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@jay-framework/json-patch@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/json-patch@npm:0.26.7"
+"@jay-framework/json-patch@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/json-patch@npm:0.26.8"
   dependencies:
-    "@jay-framework/list-compare": "npm:^0.26.7"
-  checksum: 10/3acdc2dc3ae815b43a0d64359e8d37efde2d8c81e1fd698123a33335ae96cd9b1baed3b7d5a368e3628332a84e284e180faf554df2c3579c391832db0fd9a912
+    "@jay-framework/list-compare": "npm:^0.26.8"
+  checksum: 10/69651e40486b0e09bf1e23cc26009024079a5b2587584ed67f07ae390f28d84c323e27024dedc9d115552835c03748e1ba18e9b85635ee0b1a74f104158de9db
   languageName: node
   linkType: hard
 
-"@jay-framework/list-compare@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/list-compare@npm:0.26.7"
-  checksum: 10/154af27e10ff1fd26fb5236c81506dec3e2862b0ad1eb06417431664b74a44800cd8b9ede26d2819d43d90e1671dd6704dc8ed6de4d8ec81457ae15ff42360ca
+"@jay-framework/list-compare@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/list-compare@npm:0.26.8"
+  checksum: 10/7fe6602f7456df41df9f305d209ed82d9ed438ae0b9281a1cef9aa448b7e0a4e92008f39c249e6d82d9d69ac91bfa5f6761b3221b89486929b91e0f3278614c0
   languageName: node
   linkType: hard
 
-"@jay-framework/logger@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/logger@npm:0.26.7"
-  checksum: 10/640ebf781a3733446bcd27c59957b294f0a76b2761aef9810a1e2975fda5a8a9c58f152cd513ad8f3c78add9f60a064833cb3508d804f25256e05175970ba18a
+"@jay-framework/logger@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/logger@npm:0.26.8"
+  checksum: 10/c5838094a9408b4783b31dbe043085b743e8feeea008ae7d8cb80490fe1807d8edef8713f6e86268b925e215470f37fefef8c7ad5d55bc566c58147bda5cd550
   languageName: node
   linkType: hard
 
-"@jay-framework/plugin-validator@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/plugin-validator@npm:0.26.7"
+"@jay-framework/plugin-validator@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/plugin-validator@npm:0.26.8"
   dependencies:
-    "@jay-framework/compiler-jay-html": "npm:^0.26.7"
-    "@jay-framework/compiler-shared": "npm:^0.26.7"
-    "@jay-framework/typescript-bridge": "npm:^0.26.7"
+    "@jay-framework/compiler-jay-html": "npm:^0.26.8"
+    "@jay-framework/compiler-shared": "npm:^0.26.8"
+    "@jay-framework/typescript-bridge": "npm:^0.26.8"
     chalk: "npm:^4.1.2"
     yaml: "npm:^2.3.4"
-  checksum: 10/faa7d932764c2e93239fa3aaa41c3b27f042ce0e4953a742cbcd5615212c744c3246efcb7e5366da4d670a38dcf03f4c410be7c50cfe6c8491c818c54d242a88
+  checksum: 10/082dba77d1b674d4bbfc3680544d5c21fe3bcc114475dfec902838a1f3e7ae1cd956569847b40c27f6a0edfbbb9eadc843c54214a1ec6519d100f378b012c054
   languageName: node
   linkType: hard
 
-"@jay-framework/production-build@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/production-build@npm:0.26.7"
+"@jay-framework/production-build@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/production-build@npm:0.26.8"
   dependencies:
-    "@jay-framework/compiler-jay-html": "npm:^0.26.7"
-    "@jay-framework/compiler-jay-stack": "npm:^0.26.7"
-    "@jay-framework/compiler-shared": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/logger": "npm:^0.26.7"
-    "@jay-framework/production-server": "npm:^0.26.7"
-    "@jay-framework/ssr-runtime": "npm:^0.26.7"
-    "@jay-framework/stack-route-scanner": "npm:^0.26.7"
-    "@jay-framework/stack-server-build": "npm:^0.26.7"
-    "@jay-framework/stack-server-runtime": "npm:^0.26.7"
-    "@jay-framework/view-state-merge": "npm:^0.26.7"
-    "@jay-framework/vite-plugin": "npm:^0.26.7"
+    "@jay-framework/compiler-jay-html": "npm:^0.26.8"
+    "@jay-framework/compiler-jay-stack": "npm:^0.26.8"
+    "@jay-framework/compiler-shared": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/logger": "npm:^0.26.8"
+    "@jay-framework/production-server": "npm:^0.26.8"
+    "@jay-framework/ssr-runtime": "npm:^0.26.8"
+    "@jay-framework/stack-route-scanner": "npm:^0.26.8"
+    "@jay-framework/stack-server-build": "npm:^0.26.8"
+    "@jay-framework/stack-server-runtime": "npm:^0.26.8"
+    "@jay-framework/view-state-merge": "npm:^0.26.8"
+    "@jay-framework/vite-plugin": "npm:^0.26.8"
     vite: "npm:^6.4.4"
-  checksum: 10/67eab61ad595bf71e9b8f03a3de9652d596ec61d49fb3fcb793e9e35b166620d0e01abfaaea3480a2cdc751024b6d5a944e3f9a4f5a5e8de819267c4e164c1ea
+  checksum: 10/9038f597f870ddd93e1016f21f3b10b7f6ecc47885ac8b102d0462f89f2575ea94d09019a695726bd03beef4577b083a8d8d0f6363bfb2b9a2ea817668389ebf
   languageName: node
   linkType: hard
 
-"@jay-framework/production-server@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/production-server@npm:0.26.7"
+"@jay-framework/production-server@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/production-server@npm:0.26.8"
   dependencies:
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/logger": "npm:^0.26.7"
-    "@jay-framework/ssr-runtime": "npm:^0.26.7"
-    "@jay-framework/stack-server-runtime": "npm:^0.26.7"
-    "@jay-framework/view-state-merge": "npm:^0.26.7"
-  checksum: 10/64aaaf7e206f31bffdc935661598df5f9ab6b5bf451c34cab87710aad53b5fe02048fbb3556b3e28af2dcc2448a128b4be248f04976887d49aed5a91884ad96e
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/logger": "npm:^0.26.8"
+    "@jay-framework/ssr-runtime": "npm:^0.26.8"
+    "@jay-framework/stack-server-runtime": "npm:^0.26.8"
+    "@jay-framework/view-state-merge": "npm:^0.26.8"
+  checksum: 10/870883b2973036dbf83eea571c249c7e7d6fb54bf1273e188d03478d84e1b58ae8178d8a54e8992aed74e5b9d49dbb184d48e1394c61aedb3f7eef275cc68a3c
   languageName: node
   linkType: hard
 
-"@jay-framework/reactive@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/reactive@npm:0.26.7"
-  checksum: 10/e25dd10b1a8159b2d5b9695c5d4d3a4958b52a49f8956eb6e8f2d4c11f7a08534d50908a16c0acc8062f147cf424220432b7df14f7f272570e945d562626db09
+"@jay-framework/reactive@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/reactive@npm:0.26.8"
+  checksum: 10/b631caeeeaf067e973494769daa6cd0f84c5f161627e6f032681231968629ba684b58b243f70869e691db49ffa20c5489fc94316a476721a7cdb0dff85b4a253
   languageName: node
   linkType: hard
 
-"@jay-framework/rollup-plugin@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/rollup-plugin@npm:0.26.7"
+"@jay-framework/rollup-plugin@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/rollup-plugin@npm:0.26.8"
   dependencies:
-    "@jay-framework/compiler": "npm:^0.26.7"
-    "@jay-framework/compiler-jay-html": "npm:^0.26.7"
-    "@jay-framework/logger": "npm:^0.26.7"
+    "@jay-framework/compiler": "npm:^0.26.8"
+    "@jay-framework/compiler-jay-html": "npm:^0.26.8"
+    "@jay-framework/logger": "npm:^0.26.8"
     fast-glob: "npm:^3.3.2"
     typescript: "npm:^5.3.3"
-  checksum: 10/b77d7fa6356fdd90e8d6af9e7fc152c53058c4408f5643d7a2ef368ea91798db934eee3c716d25048c460d607e7f449e40cc1eeeadfebd1604c44e3d0e09e4ab
+  checksum: 10/4d04e5f0cff01c0269b1091798b856f3936d6fa6597ec7cd6d7ead67e5f684df26be687efec531e71841f5025fc4f3315a875f7d52291f92ab0e3c77778aad60
   languageName: node
   linkType: hard
 
-"@jay-framework/runtime-automation@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/runtime-automation@npm:0.26.7"
+"@jay-framework/runtime-automation@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/runtime-automation@npm:0.26.8"
   dependencies:
-    "@jay-framework/runtime": "npm:^0.26.7"
-    "@jay-framework/view-state-merge": "npm:^0.26.7"
-  checksum: 10/1a8e8f04cca2cfc2f5e8cdeba0511841c12d9e8677895816171ffe411a07887c97f1b4b81b721766a42b1c75229154a21e4978dcba4d1c633d336a80d78d40b4
+    "@jay-framework/runtime": "npm:^0.26.8"
+    "@jay-framework/view-state-merge": "npm:^0.26.8"
+  checksum: 10/60ce33628418a6a4afa51fd33bccb1bb60991c3126faebc32f06ee917a7563e37e0cf6f3116f1b464d2da5ec75ac9a6a0e5d0baf795163398debde4e83c3dcb2
   languageName: node
   linkType: hard
 
-"@jay-framework/runtime@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/runtime@npm:0.26.7"
+"@jay-framework/runtime@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/runtime@npm:0.26.8"
   dependencies:
-    "@jay-framework/list-compare": "npm:^0.26.7"
-    "@jay-framework/reactive": "npm:^0.26.7"
-  checksum: 10/5b9757f79efdf3022d2f80f77d8ddcf3671023521541ff1cef7449f72f3bac5ccdf377035ea79d83fb75fab2fa537e82a26a1415fd219477618de513951bb55c
+    "@jay-framework/list-compare": "npm:^0.26.8"
+    "@jay-framework/reactive": "npm:^0.26.8"
+  checksum: 10/7bf13082dbc9b281a24af6f957d2a18f41102577c790f48dc09e4937bdb43379ab630833e926638c53f4b20e2c1bb8baaafc2079172e64cb001afd254270139f
   languageName: node
   linkType: hard
 
-"@jay-framework/secure@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/secure@npm:0.26.7"
+"@jay-framework/secure@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/secure@npm:0.26.8"
   dependencies:
-    "@jay-framework/component": "npm:^0.26.7"
-    "@jay-framework/json-patch": "npm:^0.26.7"
-    "@jay-framework/reactive": "npm:^0.26.7"
-    "@jay-framework/runtime": "npm:^0.26.7"
-    "@jay-framework/serialization": "npm:^0.26.7"
-  checksum: 10/4c5713ffc2e9e88fd0b4745c502e1a9872d8a6fddf953ba83f3303aed23a9235ce09f3d8f1b44fd2e8ae39e48fdce1b82c1c09746829c2ca0ef4c944417d3beb
+    "@jay-framework/component": "npm:^0.26.8"
+    "@jay-framework/json-patch": "npm:^0.26.8"
+    "@jay-framework/reactive": "npm:^0.26.8"
+    "@jay-framework/runtime": "npm:^0.26.8"
+    "@jay-framework/serialization": "npm:^0.26.8"
+  checksum: 10/cc1f4dce4f609ae8928f7b269cbdac741c51f6769f47c4263f1a1746248d076eb4db1e8f0448f455c2a3499d485d4a1b6e1e93ea9e52cecd393d6417ae93ee03
   languageName: node
   linkType: hard
 
-"@jay-framework/seo-validator@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/seo-validator@npm:0.26.7"
+"@jay-framework/seo-validator@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/seo-validator@npm:0.26.8"
   dependencies:
     yaml: "npm:^2.3.4"
   peerDependencies:
-    "@jay-framework/compiler-shared": ^0.26.7
-  checksum: 10/d42064d8a50278838d2d288c42af262244c09343ca808f9642a5a1e6a093627e1aa3ad85db17ceaaaaf0b9624d71ed334225e764a7a679caca05a3f059dd4a47
+    "@jay-framework/compiler-shared": ^0.26.8
+  checksum: 10/ea212264c6bd089eb06ecc0a3bf7af46fa0d75cda3fbac4dd09bb13bce3c426758501b09e5e0790730a1e9c89e5530184eca867f985ad7c40fd1d334e9d635ed
   languageName: node
   linkType: hard
 
-"@jay-framework/serialization@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/serialization@npm:0.26.7"
+"@jay-framework/serialization@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/serialization@npm:0.26.8"
   dependencies:
-    "@jay-framework/json-patch": "npm:^0.26.7"
-  checksum: 10/59467d788f9d8f8fb5c9b04d3996f6de4e481602a90a863dbc30a079c43fd9f72cc1838e6913d4e87266291a73952e116c7651bf7d6d0970a5d5bbb0439b008b
+    "@jay-framework/json-patch": "npm:^0.26.8"
+  checksum: 10/8e41dead6ffed27974b0518a957c901b08f1855be36f712d47e88e94f020ebfa6288990676a52cbf07c0da8978bae1608528b68489448ce96f06c2d0571aa38a
   languageName: node
   linkType: hard
 
-"@jay-framework/ssr-runtime@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/ssr-runtime@npm:0.26.7"
-  checksum: 10/af6fe8a2455581c972653d805f84a6f35413d7cf1e4cab674f11ef1e9830972602d9a77a95a89dc8e8cbfd1a5f33fd6c922f8c4b5ed713b87f281cec28d0027d
+"@jay-framework/ssr-runtime@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/ssr-runtime@npm:0.26.8"
+  checksum: 10/c58626f1f7cddfb555277c9d7647db34aa8505b635cef3c0042ed7affbfd3e12f9957707f8a037d8509ce56d0a836620070f61375a57940d9e1ded891ae71f58
   languageName: node
   linkType: hard
 
-"@jay-framework/stack-client-runtime@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/stack-client-runtime@npm:0.26.7"
+"@jay-framework/stack-client-runtime@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/stack-client-runtime@npm:0.26.8"
   dependencies:
-    "@jay-framework/component": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/runtime": "npm:^0.26.7"
-    "@jay-framework/runtime-automation": "npm:^0.26.7"
-    "@jay-framework/view-state-merge": "npm:^0.26.7"
-  checksum: 10/6c9e2adf7244acc32ade2e1513bbec065cfc0c975afda8f9f6342ebef52b5b4f8667c7c1959bee74013819f68aeb1c9fa3b469a76c31e42d73bb22d72d0c2066
+    "@jay-framework/component": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/runtime": "npm:^0.26.8"
+    "@jay-framework/runtime-automation": "npm:^0.26.8"
+    "@jay-framework/view-state-merge": "npm:^0.26.8"
+  checksum: 10/ed76ba7b9f91d0f4439e6080296154dee2741c5ccc58b61000da22ec42bdb2f49c0aab283bb43039c1e2a97af6c5281f80c87b6371bd2ea419694a67ca5ac4eb
   languageName: node
   linkType: hard
 
-"@jay-framework/stack-route-scanner@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/stack-route-scanner@npm:0.26.7"
+"@jay-framework/stack-route-scanner@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/stack-route-scanner@npm:0.26.8"
   dependencies:
-    "@jay-framework/logger": "npm:^0.26.7"
+    "@jay-framework/logger": "npm:^0.26.8"
     node-html-parser: "npm:^6.1.12"
     yaml: "npm:^2.3.4"
-  checksum: 10/f1269c7c172c7f69d0797e4c0072441e695c93eeec0f25481b9bd373880394c35ede3eb21b038e3637c828c5e43dd976b6a0158c8c3d466fbe19ff2515876220
+  checksum: 10/897354cbe4fb7e758c4c90f34e0768257e485a5538b4591ff9f2af6fb9e57d2f1fc0d0312c7e5988053f59f7f7461e66583b8c17117ea8f91f3750c189872822
   languageName: node
   linkType: hard
 
-"@jay-framework/stack-server-build@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/stack-server-build@npm:0.26.7"
+"@jay-framework/stack-server-build@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/stack-server-build@npm:0.26.8"
   dependencies:
-    "@jay-framework/compiler-jay-html": "npm:^0.26.7"
-    "@jay-framework/compiler-shared": "npm:^0.26.7"
-    "@jay-framework/component": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/logger": "npm:^0.26.7"
-    "@jay-framework/runtime": "npm:^0.26.7"
-    "@jay-framework/ssr-runtime": "npm:^0.26.7"
-    "@jay-framework/stack-route-scanner": "npm:^0.26.7"
-    "@jay-framework/stack-server-runtime": "npm:^0.26.7"
-    "@jay-framework/view-state-merge": "npm:^0.26.7"
+    "@jay-framework/compiler-jay-html": "npm:^0.26.8"
+    "@jay-framework/compiler-shared": "npm:^0.26.8"
+    "@jay-framework/component": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/logger": "npm:^0.26.8"
+    "@jay-framework/runtime": "npm:^0.26.8"
+    "@jay-framework/ssr-runtime": "npm:^0.26.8"
+    "@jay-framework/stack-route-scanner": "npm:^0.26.8"
+    "@jay-framework/stack-server-runtime": "npm:^0.26.8"
+    "@jay-framework/view-state-merge": "npm:^0.26.8"
     node-html-parser: "npm:^6.1.12"
     yaml: "npm:^2.3.4"
-  checksum: 10/6b2863f51eb49f2d619245acecacf0340d2723577384bfd1ee9e907ad66bbd7fbd3fc084822048bfd4be9981b665374c1a2528a0c165538081e4ca94577b535b
+  checksum: 10/2c43fd2b092ac91e6e156a2b15a31c30f840155e8e1f748003b7aa1d203080b58c6b92bbfeb27cbd41fb4250c58834e32b7e4bcab2126e093c0d9f1162925c45
   languageName: node
   linkType: hard
 
-"@jay-framework/stack-server-runtime@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/stack-server-runtime@npm:0.26.7"
+"@jay-framework/stack-server-runtime@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/stack-server-runtime@npm:0.26.8"
   dependencies:
-    "@jay-framework/component": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/logger": "npm:^0.26.7"
-    "@jay-framework/runtime": "npm:^0.26.7"
+    "@jay-framework/component": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/logger": "npm:^0.26.8"
+    "@jay-framework/runtime": "npm:^0.26.8"
     yaml: "npm:^2.3.4"
-  checksum: 10/d69e208c90dbe14ba5493d330c928eb90de2fe3fa1247ba593075f8734d8c7923047df13a5cc48a2c424406f452d18df1a888f731e6e43a9149c49b2c43f673a
+  checksum: 10/5a3c369b27ca803b534f4cfa4ceeaf3707965951fa495710139568812186908e05713736ddc68c3d87f68b771edbf6f56299b9e0a39d845b9459682e87df873a
   languageName: node
   linkType: hard
 
-"@jay-framework/typescript-bridge@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/typescript-bridge@npm:0.26.7"
+"@jay-framework/typescript-bridge@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/typescript-bridge@npm:0.26.8"
   dependencies:
     typescript: "npm:^5.3.3"
-  checksum: 10/8cf69766f9520975f6e61202361c4f24db96cedda07bed10ffdd6e3914d600d3f35fb708388edbff5f11e3840d33b6abf37bd1924cab3cc6f8a7db37e18691ac
+  checksum: 10/34a0e4c261d0bf0d97e51c06d45154b48fc70560e37613dfd960dcbdb129c4622915df689c3d6cc9bf4db9f339ad844cf9d98210179b6c7d2f46e668b8b8dd51
   languageName: node
   linkType: hard
 
-"@jay-framework/view-state-merge@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/view-state-merge@npm:0.26.7"
-  checksum: 10/7a1fedaabd23e4e6609b88a05fc57aa6310a92207bac81477b29af0e083ecc7b378ca61017fda1a7444c7d4aa107050f32f5cd4cd0cd2004a175267c5645ba58
+"@jay-framework/view-state-merge@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/view-state-merge@npm:0.26.8"
+  checksum: 10/56e4b676b2adf7995246fec805d6ab9a632f18b8003b297e63b8d1f36b130ba90586b41b88e95eb3c5bafd56315c4a3be851e61a19efa962c763b1ac4027b0fc
   languageName: node
   linkType: hard
 
-"@jay-framework/vite-plugin@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/vite-plugin@npm:0.26.7"
+"@jay-framework/vite-plugin@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/vite-plugin@npm:0.26.8"
   dependencies:
-    "@jay-framework/rollup-plugin": "npm:^0.26.7"
-  checksum: 10/26e5bbdd88582993164a0b397128854a87d8afb1d5056d5a92a938ce9609b340e7b48235106a60b7c2663f99369a55d9e1f1119e23025c19ffdecbe61f1cd6ac
+    "@jay-framework/rollup-plugin": "npm:^0.26.8"
+  checksum: 10/c460d4af68a045d44f2fb3bb698712793b7e1c5f198a5bb517e66a077034322e49f0eaa688459fd0364ee50dc25357b579dc7557de1484d053cf8dcc9c5ea3ea
   languageName: node
   linkType: hard
 
-"@jay-framework/webmcp-plugin@npm:^0.26.7":
-  version: 0.26.7
-  resolution: "@jay-framework/webmcp-plugin@npm:0.26.7"
+"@jay-framework/webmcp-plugin@npm:^0.26.8":
+  version: 0.26.8
+  resolution: "@jay-framework/webmcp-plugin@npm:0.26.8"
   dependencies:
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/runtime-automation": "npm:^0.26.7"
-  checksum: 10/9c250e1009283e454582328f0203ff19f2e89aef871d9c446c3793a0b0d5e2f85fe0ddf26e8fe9fb47ef0fa079eee020738c29e7e09d81c05b039fcb48f9ca22
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/runtime-automation": "npm:^0.26.8"
+  checksum: 10/d165f855c4770999129b9415a2de23bdb8262571f407754b9a2c0567266567355e484a3b36f6ffa554ea58e8b1b639f8aa0ee8b6819870effe10c5628d9411e9
   languageName: node
   linkType: hard
 
@@ -2706,21 +2709,21 @@ __metadata:
     "@babel/core": "npm:^7.23.7"
     "@babel/preset-env": "npm:^7.23.8"
     "@babel/preset-typescript": "npm:^7.23.3"
-    "@jay-framework/compiler-jay-stack": "npm:^0.26.7"
-    "@jay-framework/compiler-shared": "npm:^0.26.7"
-    "@jay-framework/component": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/jay-cli": "npm:^0.26.7"
-    "@jay-framework/jay-stack-cli": "npm:^0.26.7"
-    "@jay-framework/reactive": "npm:^0.26.7"
-    "@jay-framework/runtime": "npm:^0.26.7"
-    "@jay-framework/secure": "npm:^0.26.7"
-    "@jay-framework/stack-client-runtime": "npm:^0.26.7"
-    "@jay-framework/stack-server-runtime": "npm:^0.26.7"
-    "@jay-framework/vite-plugin": "npm:^0.26.7"
+    "@jay-framework/compiler-jay-stack": "npm:^0.26.8"
+    "@jay-framework/compiler-shared": "npm:^0.26.8"
+    "@jay-framework/component": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/jay-cli": "npm:^0.26.8"
+    "@jay-framework/jay-stack-cli": "npm:^0.26.8"
+    "@jay-framework/reactive": "npm:^0.26.8"
+    "@jay-framework/runtime": "npm:^0.26.8"
+    "@jay-framework/secure": "npm:^0.26.8"
+    "@jay-framework/stack-client-runtime": "npm:^0.26.8"
+    "@jay-framework/stack-server-runtime": "npm:^0.26.8"
+    "@jay-framework/vite-plugin": "npm:^0.26.8"
     "@jay-framework/wix-dev-environment": "workspace:^"
-    "@jay-framework/wix-forms": "npm:^0.26.7"
-    "@jay-framework/wix-server-client": "npm:^0.26.7"
+    "@jay-framework/wix-forms": "npm:^0.26.8"
+    "@jay-framework/wix-server-client": "npm:^0.26.8"
     "@wix/sdk": "npm:^1.21.5"
     js-yaml: "npm:^4.1.0"
     nodemon: "npm:^3.0.3"
@@ -2740,16 +2743,16 @@ __metadata:
     "@babel/core": "npm:^7.23.7"
     "@babel/preset-env": "npm:^7.23.8"
     "@babel/preset-typescript": "npm:^7.23.3"
-    "@jay-framework/compiler-jay-stack": "npm:^0.26.7"
-    "@jay-framework/component": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/jay-cli": "npm:^0.26.7"
-    "@jay-framework/reactive": "npm:^0.26.7"
-    "@jay-framework/runtime": "npm:^0.26.7"
-    "@jay-framework/secure": "npm:^0.26.7"
-    "@jay-framework/stack-client-runtime": "npm:^0.26.7"
-    "@jay-framework/stack-server-runtime": "npm:^0.26.7"
-    "@jay-framework/vite-plugin": "npm:^0.26.7"
+    "@jay-framework/compiler-jay-stack": "npm:^0.26.8"
+    "@jay-framework/component": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/jay-cli": "npm:^0.26.8"
+    "@jay-framework/reactive": "npm:^0.26.8"
+    "@jay-framework/runtime": "npm:^0.26.8"
+    "@jay-framework/secure": "npm:^0.26.8"
+    "@jay-framework/stack-client-runtime": "npm:^0.26.8"
+    "@jay-framework/stack-server-runtime": "npm:^0.26.8"
+    "@jay-framework/vite-plugin": "npm:^0.26.8"
     "@jay-framework/wix-dev-environment": "workspace:^"
     "@jay-framework/wix-server-client": "workspace:^"
     "@jay-framework/wix-utils": "workspace:^"
@@ -2771,16 +2774,16 @@ __metadata:
     "@babel/core": "npm:^7.23.7"
     "@babel/preset-env": "npm:^7.23.8"
     "@babel/preset-typescript": "npm:^7.23.3"
-    "@jay-framework/compiler-jay-stack": "npm:^0.26.7"
-    "@jay-framework/component": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/jay-cli": "npm:^0.26.7"
-    "@jay-framework/reactive": "npm:^0.26.7"
-    "@jay-framework/runtime": "npm:^0.26.7"
-    "@jay-framework/secure": "npm:^0.26.7"
-    "@jay-framework/stack-client-runtime": "npm:^0.26.7"
-    "@jay-framework/stack-server-runtime": "npm:^0.26.7"
-    "@jay-framework/vite-plugin": "npm:^0.26.7"
+    "@jay-framework/compiler-jay-stack": "npm:^0.26.8"
+    "@jay-framework/component": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/jay-cli": "npm:^0.26.8"
+    "@jay-framework/reactive": "npm:^0.26.8"
+    "@jay-framework/runtime": "npm:^0.26.8"
+    "@jay-framework/secure": "npm:^0.26.8"
+    "@jay-framework/stack-client-runtime": "npm:^0.26.8"
+    "@jay-framework/stack-server-runtime": "npm:^0.26.8"
+    "@jay-framework/vite-plugin": "npm:^0.26.8"
     "@jay-framework/wix-server-client": "workspace:^"
     "@jay-framework/wix-utils": "workspace:^"
     "@types/js-yaml": "npm:^4.0.9"
@@ -2803,12 +2806,12 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@jay-framework/wix-deploy@workspace:packages/wix-deploy"
   dependencies:
-    "@jay-framework/compiler-jay-html": "npm:^0.26.7"
-    "@jay-framework/compiler-shared": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/jay-stack-cli": "npm:^0.26.7"
-    "@jay-framework/production-server": "npm:^0.26.7"
-    "@jay-framework/stack-server-runtime": "npm:^0.26.7"
+    "@jay-framework/compiler-jay-html": "npm:^0.26.8"
+    "@jay-framework/compiler-shared": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/jay-stack-cli": "npm:^0.26.8"
+    "@jay-framework/production-server": "npm:^0.26.8"
+    "@jay-framework/stack-server-runtime": "npm:^0.26.8"
     "@jay-framework/wix-server-client": "workspace:^"
     "@wix/data": "npm:^1.0.433"
     "@wix/sdk": "npm:^1.21.5"
@@ -2819,8 +2822,8 @@ __metadata:
     vite: "npm:^6.4.4"
     vitest: "npm:^4.1.11"
   peerDependencies:
-    "@jay-framework/compiler-jay-html": ^0.26.7
-    "@jay-framework/compiler-shared": ^0.26.7
+    "@jay-framework/compiler-jay-html": ^0.26.8
+    "@jay-framework/compiler-shared": ^0.26.8
   languageName: unknown
   linkType: soft
 
@@ -2834,29 +2837,29 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@jay-framework/wix-forms@npm:^0.26.7, @jay-framework/wix-forms@workspace:packages/wix-forms":
+"@jay-framework/wix-forms@npm:^0.26.8, @jay-framework/wix-forms@workspace:packages/wix-forms":
   version: 0.0.0-use.local
   resolution: "@jay-framework/wix-forms@workspace:packages/wix-forms"
   dependencies:
     "@babel/core": "npm:^7.23.7"
     "@babel/preset-env": "npm:^7.23.8"
     "@babel/preset-typescript": "npm:^7.23.3"
-    "@jay-framework/compiler-jay-html": "npm:^0.26.7"
-    "@jay-framework/compiler-jay-stack": "npm:^0.26.7"
-    "@jay-framework/compiler-shared": "npm:^0.26.7"
-    "@jay-framework/component": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/jay-cli": "npm:^0.26.7"
-    "@jay-framework/jay-stack-cli": "npm:^0.26.7"
-    "@jay-framework/reactive": "npm:^0.26.7"
-    "@jay-framework/runtime": "npm:^0.26.7"
-    "@jay-framework/secure": "npm:^0.26.7"
-    "@jay-framework/ssr-runtime": "npm:^0.26.7"
-    "@jay-framework/stack-client-runtime": "npm:^0.26.7"
-    "@jay-framework/stack-server-runtime": "npm:^0.26.7"
-    "@jay-framework/vite-plugin": "npm:^0.26.7"
+    "@jay-framework/compiler-jay-html": "npm:^0.26.8"
+    "@jay-framework/compiler-jay-stack": "npm:^0.26.8"
+    "@jay-framework/compiler-shared": "npm:^0.26.8"
+    "@jay-framework/component": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/jay-cli": "npm:^0.26.8"
+    "@jay-framework/jay-stack-cli": "npm:^0.26.8"
+    "@jay-framework/reactive": "npm:^0.26.8"
+    "@jay-framework/runtime": "npm:^0.26.8"
+    "@jay-framework/secure": "npm:^0.26.8"
+    "@jay-framework/ssr-runtime": "npm:^0.26.8"
+    "@jay-framework/stack-client-runtime": "npm:^0.26.8"
+    "@jay-framework/stack-server-runtime": "npm:^0.26.8"
+    "@jay-framework/vite-plugin": "npm:^0.26.8"
     "@jay-framework/wix-dev-environment": "workspace:^"
-    "@jay-framework/wix-server-client": "npm:^0.26.7"
+    "@jay-framework/wix-server-client": "npm:^0.26.8"
     "@wix/sdk": "npm:^1.21.5"
     change-case: "npm:^4.1.2"
     js-yaml: "npm:^4.1.0"
@@ -2876,14 +2879,14 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@jay-framework/wix-media@workspace:packages/wix-media"
   dependencies:
-    "@jay-framework/compiler-jay-html": "npm:^0.26.7"
-    "@jay-framework/compiler-jay-stack": "npm:^0.26.7"
-    "@jay-framework/compiler-shared": "npm:^0.26.7"
-    "@jay-framework/component": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/jay-stack-cli": "npm:^0.26.7"
-    "@jay-framework/stack-server-runtime": "npm:^0.26.7"
-    "@jay-framework/vite-plugin": "npm:^0.26.7"
+    "@jay-framework/compiler-jay-html": "npm:^0.26.8"
+    "@jay-framework/compiler-jay-stack": "npm:^0.26.8"
+    "@jay-framework/compiler-shared": "npm:^0.26.8"
+    "@jay-framework/component": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/jay-stack-cli": "npm:^0.26.8"
+    "@jay-framework/stack-server-runtime": "npm:^0.26.8"
+    "@jay-framework/vite-plugin": "npm:^0.26.8"
     "@jay-framework/wix-server-client": "workspace:^"
     "@jay-framework/wix-utils": "workspace:^"
     "@types/node": "npm:^20.11.0"
@@ -2897,8 +2900,8 @@ __metadata:
     vite: "npm:^6.4.4"
     vitest: "npm:^4.1.11"
   peerDependencies:
-    "@jay-framework/compiler-jay-html": ^0.26.7
-    "@jay-framework/compiler-shared": ^0.26.7
+    "@jay-framework/compiler-jay-html": ^0.26.8
+    "@jay-framework/compiler-shared": ^0.26.8
   languageName: unknown
   linkType: soft
 
@@ -2909,17 +2912,17 @@ __metadata:
     "@babel/core": "npm:^7.23.7"
     "@babel/preset-env": "npm:^7.23.8"
     "@babel/preset-typescript": "npm:^7.23.3"
-    "@jay-framework/compiler-jay-stack": "npm:^0.26.7"
-    "@jay-framework/component": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/jay-cli": "npm:^0.26.7"
-    "@jay-framework/jay-stack-cli": "npm:^0.26.7"
-    "@jay-framework/reactive": "npm:^0.26.7"
-    "@jay-framework/runtime": "npm:^0.26.7"
-    "@jay-framework/secure": "npm:^0.26.7"
-    "@jay-framework/stack-client-runtime": "npm:^0.26.7"
-    "@jay-framework/stack-server-runtime": "npm:^0.26.7"
-    "@jay-framework/vite-plugin": "npm:^0.26.7"
+    "@jay-framework/compiler-jay-stack": "npm:^0.26.8"
+    "@jay-framework/component": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/jay-cli": "npm:^0.26.8"
+    "@jay-framework/jay-stack-cli": "npm:^0.26.8"
+    "@jay-framework/reactive": "npm:^0.26.8"
+    "@jay-framework/runtime": "npm:^0.26.8"
+    "@jay-framework/secure": "npm:^0.26.8"
+    "@jay-framework/stack-client-runtime": "npm:^0.26.8"
+    "@jay-framework/stack-server-runtime": "npm:^0.26.8"
+    "@jay-framework/vite-plugin": "npm:^0.26.8"
     "@jay-framework/wix-dev-environment": "workspace:^"
     "@jay-framework/wix-server-client": "workspace:^"
     "@jay-framework/wix-utils": "workspace:^"
@@ -2944,19 +2947,19 @@ __metadata:
     "@babel/core": "npm:^7.23.7"
     "@babel/preset-env": "npm:^7.23.8"
     "@babel/preset-typescript": "npm:^7.23.3"
-    "@jay-framework/compiler-jay-stack": "npm:^0.26.7"
-    "@jay-framework/component": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/jay-cli": "npm:^0.26.7"
-    "@jay-framework/jay-stack-cli": "npm:^0.26.7"
-    "@jay-framework/reactive": "npm:^0.26.7"
-    "@jay-framework/runtime": "npm:^0.26.7"
-    "@jay-framework/secure": "npm:^0.26.7"
-    "@jay-framework/stack-client-runtime": "npm:^0.26.7"
-    "@jay-framework/stack-server-runtime": "npm:^0.26.7"
-    "@jay-framework/vite-plugin": "npm:^0.26.7"
+    "@jay-framework/compiler-jay-stack": "npm:^0.26.8"
+    "@jay-framework/component": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/jay-cli": "npm:^0.26.8"
+    "@jay-framework/jay-stack-cli": "npm:^0.26.8"
+    "@jay-framework/reactive": "npm:^0.26.8"
+    "@jay-framework/runtime": "npm:^0.26.8"
+    "@jay-framework/secure": "npm:^0.26.8"
+    "@jay-framework/stack-client-runtime": "npm:^0.26.8"
+    "@jay-framework/stack-server-runtime": "npm:^0.26.8"
+    "@jay-framework/vite-plugin": "npm:^0.26.8"
     "@jay-framework/wix-dev-environment": "workspace:^"
-    "@jay-framework/wix-server-client": "npm:^0.26.7"
+    "@jay-framework/wix-server-client": "npm:^0.26.8"
     "@wix/sdk": "npm:^1.21.5"
     nodemon: "npm:^3.0.3"
     rimraf: "npm:^5.0.5"
@@ -2968,23 +2971,23 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@jay-framework/wix-server-client@npm:^0.26.7, @jay-framework/wix-server-client@workspace:^, @jay-framework/wix-server-client@workspace:packages/wix-server-client":
+"@jay-framework/wix-server-client@npm:^0.26.8, @jay-framework/wix-server-client@workspace:^, @jay-framework/wix-server-client@workspace:packages/wix-server-client":
   version: 0.0.0-use.local
   resolution: "@jay-framework/wix-server-client@workspace:packages/wix-server-client"
   dependencies:
     "@babel/core": "npm:^7.23.7"
     "@babel/preset-env": "npm:^7.23.8"
     "@babel/preset-typescript": "npm:^7.23.3"
-    "@jay-framework/compiler-jay-stack": "npm:^0.26.7"
-    "@jay-framework/component": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/jay-cli": "npm:^0.26.7"
-    "@jay-framework/reactive": "npm:^0.26.7"
-    "@jay-framework/runtime": "npm:^0.26.7"
-    "@jay-framework/secure": "npm:^0.26.7"
-    "@jay-framework/stack-client-runtime": "npm:^0.26.7"
-    "@jay-framework/stack-server-runtime": "npm:^0.26.7"
-    "@jay-framework/vite-plugin": "npm:^0.26.7"
+    "@jay-framework/compiler-jay-stack": "npm:^0.26.8"
+    "@jay-framework/component": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/jay-cli": "npm:^0.26.8"
+    "@jay-framework/reactive": "npm:^0.26.8"
+    "@jay-framework/runtime": "npm:^0.26.8"
+    "@jay-framework/secure": "npm:^0.26.8"
+    "@jay-framework/stack-client-runtime": "npm:^0.26.8"
+    "@jay-framework/stack-server-runtime": "npm:^0.26.8"
+    "@jay-framework/vite-plugin": "npm:^0.26.8"
     "@types/js-yaml": "npm:^4.0.9"
     "@types/node": "npm:^20.11.0"
     "@wix/data": "npm:^1.0.433"
@@ -3008,18 +3011,18 @@ __metadata:
     "@babel/core": "npm:^7.23.7"
     "@babel/preset-env": "npm:^7.23.8"
     "@babel/preset-typescript": "npm:^7.23.3"
-    "@jay-framework/compiler-jay-stack": "npm:^0.26.7"
-    "@jay-framework/compiler-shared": "npm:^0.26.7"
-    "@jay-framework/component": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/jay-cli": "npm:^0.26.7"
-    "@jay-framework/jay-stack-cli": "npm:^0.26.7"
-    "@jay-framework/reactive": "npm:^0.26.7"
-    "@jay-framework/runtime": "npm:^0.26.7"
-    "@jay-framework/secure": "npm:^0.26.7"
-    "@jay-framework/stack-client-runtime": "npm:^0.26.7"
-    "@jay-framework/stack-server-runtime": "npm:^0.26.7"
-    "@jay-framework/vite-plugin": "npm:^0.26.7"
+    "@jay-framework/compiler-jay-stack": "npm:^0.26.8"
+    "@jay-framework/compiler-shared": "npm:^0.26.8"
+    "@jay-framework/component": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/jay-cli": "npm:^0.26.8"
+    "@jay-framework/jay-stack-cli": "npm:^0.26.8"
+    "@jay-framework/reactive": "npm:^0.26.8"
+    "@jay-framework/runtime": "npm:^0.26.8"
+    "@jay-framework/secure": "npm:^0.26.8"
+    "@jay-framework/stack-client-runtime": "npm:^0.26.8"
+    "@jay-framework/stack-server-runtime": "npm:^0.26.8"
+    "@jay-framework/vite-plugin": "npm:^0.26.8"
     "@jay-framework/wix-cart": "workspace:^"
     "@jay-framework/wix-server-client": "workspace:^"
     "@jay-framework/wix-utils": "workspace:^"
@@ -3043,18 +3046,18 @@ __metadata:
     "@babel/core": "npm:^7.23.7"
     "@babel/preset-env": "npm:^7.23.8"
     "@babel/preset-typescript": "npm:^7.23.3"
-    "@jay-framework/compiler-jay-stack": "npm:^0.26.7"
-    "@jay-framework/compiler-shared": "npm:^0.26.7"
-    "@jay-framework/component": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/jay-cli": "npm:^0.26.7"
-    "@jay-framework/jay-stack-cli": "npm:^0.26.7"
-    "@jay-framework/reactive": "npm:^0.26.7"
-    "@jay-framework/runtime": "npm:^0.26.7"
-    "@jay-framework/secure": "npm:^0.26.7"
-    "@jay-framework/stack-client-runtime": "npm:^0.26.7"
-    "@jay-framework/stack-server-runtime": "npm:^0.26.7"
-    "@jay-framework/vite-plugin": "npm:^0.26.7"
+    "@jay-framework/compiler-jay-stack": "npm:^0.26.8"
+    "@jay-framework/compiler-shared": "npm:^0.26.8"
+    "@jay-framework/component": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/jay-cli": "npm:^0.26.8"
+    "@jay-framework/jay-stack-cli": "npm:^0.26.8"
+    "@jay-framework/reactive": "npm:^0.26.8"
+    "@jay-framework/runtime": "npm:^0.26.8"
+    "@jay-framework/secure": "npm:^0.26.8"
+    "@jay-framework/stack-client-runtime": "npm:^0.26.8"
+    "@jay-framework/stack-server-runtime": "npm:^0.26.8"
+    "@jay-framework/vite-plugin": "npm:^0.26.8"
     "@jay-framework/wix-cart": "workspace:^"
     "@jay-framework/wix-server-client": "workspace:^"
     "@jay-framework/wix-utils": "workspace:^"
@@ -7331,12 +7334,12 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "example-whisky-exchange@workspace:examples/whisky-exchange"
   dependencies:
-    "@jay-framework/a11y-validator": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/gemini-agent-plugin": "npm:^0.26.7"
-    "@jay-framework/jay-cli": "npm:^0.26.7"
-    "@jay-framework/jay-stack-cli": "npm:^0.26.7"
-    "@jay-framework/seo-validator": "npm:^0.26.7"
+    "@jay-framework/a11y-validator": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/gemini-agent-plugin": "npm:^0.26.8"
+    "@jay-framework/jay-cli": "npm:^0.26.8"
+    "@jay-framework/jay-stack-cli": "npm:^0.26.8"
+    "@jay-framework/seo-validator": "npm:^0.26.8"
     "@jay-framework/wix-cart": "workspace:^"
     "@jay-framework/wix-deploy": "workspace:^"
     "@jay-framework/wix-dev-environment": "workspace:^"
@@ -7359,12 +7362,12 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "example-whisky-shop@workspace:examples/whisky-store"
   dependencies:
-    "@jay-framework/a11y-validator": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/jay-cli": "npm:^0.26.7"
-    "@jay-framework/jay-stack-cli": "npm:^0.26.7"
-    "@jay-framework/seo-validator": "npm:^0.26.7"
-    "@jay-framework/webmcp-plugin": "npm:^0.26.7"
+    "@jay-framework/a11y-validator": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/jay-cli": "npm:^0.26.8"
+    "@jay-framework/jay-stack-cli": "npm:^0.26.8"
+    "@jay-framework/seo-validator": "npm:^0.26.8"
+    "@jay-framework/webmcp-plugin": "npm:^0.26.8"
     "@jay-framework/wix-cart": "workspace:^"
     "@jay-framework/wix-deploy": "workspace:^"
     "@jay-framework/wix-dev-environment": "workspace:^"
@@ -7386,11 +7389,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "example-wix-cms@workspace:examples/cms"
   dependencies:
-    "@jay-framework/a11y-validator": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/jay-cli": "npm:^0.26.7"
-    "@jay-framework/jay-stack-cli": "npm:^0.26.7"
-    "@jay-framework/seo-validator": "npm:^0.26.7"
+    "@jay-framework/a11y-validator": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/jay-cli": "npm:^0.26.8"
+    "@jay-framework/jay-stack-cli": "npm:^0.26.8"
+    "@jay-framework/seo-validator": "npm:^0.26.8"
     "@jay-framework/wix-data": "workspace:^"
     "@jay-framework/wix-deploy": "workspace:^"
     "@jay-framework/wix-dev-environment": "workspace:^"
@@ -7411,11 +7414,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "example-wix-shop-light@workspace:examples/store-light"
   dependencies:
-    "@jay-framework/a11y-validator": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/jay-cli": "npm:^0.26.7"
-    "@jay-framework/jay-stack-cli": "npm:^0.26.7"
-    "@jay-framework/seo-validator": "npm:^0.26.7"
+    "@jay-framework/a11y-validator": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/jay-cli": "npm:^0.26.8"
+    "@jay-framework/jay-stack-cli": "npm:^0.26.8"
+    "@jay-framework/seo-validator": "npm:^0.26.8"
     "@jay-framework/wix-cart": "workspace:^"
     "@jay-framework/wix-deploy": "workspace:^"
     "@jay-framework/wix-dev-environment": "workspace:^"
@@ -7438,11 +7441,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "example-wix-shop@workspace:examples/store"
   dependencies:
-    "@jay-framework/a11y-validator": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/jay-cli": "npm:^0.26.7"
-    "@jay-framework/jay-stack-cli": "npm:^0.26.7"
-    "@jay-framework/seo-validator": "npm:^0.26.7"
+    "@jay-framework/a11y-validator": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/jay-cli": "npm:^0.26.8"
+    "@jay-framework/jay-stack-cli": "npm:^0.26.8"
+    "@jay-framework/seo-validator": "npm:^0.26.8"
     "@jay-framework/wix-cart": "workspace:^"
     "@jay-framework/wix-deploy": "workspace:^"
     "@jay-framework/wix-dev-environment": "workspace:^"
@@ -7464,11 +7467,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "example-wix-studio-store@workspace:examples/studio-store"
   dependencies:
-    "@jay-framework/a11y-validator": "npm:^0.26.7"
-    "@jay-framework/fullstack-component": "npm:^0.26.7"
-    "@jay-framework/jay-cli": "npm:^0.26.7"
-    "@jay-framework/jay-stack-cli": "npm:^0.26.7"
-    "@jay-framework/seo-validator": "npm:^0.26.7"
+    "@jay-framework/a11y-validator": "npm:^0.26.8"
+    "@jay-framework/fullstack-component": "npm:^0.26.8"
+    "@jay-framework/jay-cli": "npm:^0.26.8"
+    "@jay-framework/jay-stack-cli": "npm:^0.26.8"
+    "@jay-framework/seo-validator": "npm:^0.26.8"
     "@jay-framework/wix-cart": "workspace:^"
     "@jay-framework/wix-deploy": "workspace:^"
     "@jay-framework/wix-dev-environment": "workspace:^"
@@ -9489,6 +9492,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"postcss-selector-parser@npm:^7.1.0":
+  version: 7.2.1
+  resolution: "postcss-selector-parser@npm:7.2.1"
+  dependencies:
+    util-deprecate: "npm:^1.0.2"
+  checksum: 10/65a2f9d4c9189cab6ad14e973e801e54ae9b7a5ae8ff9744cea3a08d83ded0a9d07a85c452d0020a13b5345cba20223b3048fd4a593acea17b0a04edc3213e7d
+  languageName: node
+  linkType: hard
+
 "postcss@npm:^8.5.3":
   version: 8.5.6
   resolution: "postcss@npm:8.5.6"
@@ -10973,6 +10985,13 @@ __metadata:
   linkType: hard
 
 "util-deprecate@npm:^1.0.1":
+  version: 1.0.2
+  resolution: "util-deprecate@npm:1.0.2"
+  checksum: 10/474acf1146cb2701fe3b074892217553dfcf9a031280919ba1b8d651a068c9b15d863b7303cb15bd00a862b498e6cf4ad7b4a08fb134edd5a6f7641681cb54a2
+  languageName: node
+  linkType: hard
+
+"util-deprecate@npm:^1.0.2":
   version: 1.0.2
   resolution: "util-deprecate@npm:1.0.2"
   checksum: 10/474acf1146cb2701fe3b074892217553dfcf9a031280919ba1b8d651a068c9b15d863b7303cb15bd00a862b498e6cf4ad7b4a08fb134edd5a6f7641681cb54a2

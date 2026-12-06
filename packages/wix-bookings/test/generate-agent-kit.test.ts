@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import yaml from 'js-yaml';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PluginAgentKitContext } from '@jay-framework/stack-server-runtime';
 
 const fakeForms = vi.hoisted(() => ({ current: undefined as unknown }));
 vi.mock('@jay-framework/stack-server-runtime', () => ({
@@ -37,7 +38,7 @@ const mockQueryServices = vi.mocked(queryBookingServices);
 const mockQueryStaff = vi.mocked(queryStaffMembers);
 const mockDiscoverType = vi.mocked(discoverStaffResourceTypeId);
 
-function ctx() {
+function ctx(): PluginAgentKitContext {
     const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'wix-bookings-agent-kit-'));
     const configDir = path.join(projectRoot, 'config');
     fs.mkdirSync(configDir);
@@ -50,7 +51,7 @@ function ctx() {
         referencesDir: path.join(projectRoot, 'agent-kit/references/wix-bookings'),
         pluginName: 'wix-bookings',
         force: false,
-        services: {},
+        services: new Map<symbol, unknown>(),
     };
 }
 
