@@ -34,13 +34,13 @@ Traced on `main` (`439135d`):
 
 ## Prior Art / Adjacent Mechanisms
 
-| Mechanism | Where | Reuse |
-|---|---|---|
-| `listServices` visibility | `query-services.ts:27-43` (appId in query), `create-wix-bookings-service.ts:166-169` (`!hidden` at `:168`) | **The rule.** Extract `!hidden` into `isListedService`; reuse the `appId` filter shape. |
-| `canonicalFormId` GUID check | `wix-forms/lib/utils/form-id.ts` (public export) | Same regex and canonicalisation; not reused directly because its name and docs are form-specific. A 3-line local `canonicalServiceId` keeps names honest. |
-| `ActionError('INVALID_INPUT')` | `bookings-actions.ts:40` | Same pattern, stricter check. |
-| `formUnavailable` outcome | `create-wix-bookings-service.ts:133-142` | createBooking's existing "form could not load" result; unchanged (DL #51: form problems are returned, not thrown). |
-| Slug lookup with `hidden: false` | `wix-bookings-context.ts:193` | Shows hidden services are already excluded on the page route. Not touched. |
+| Mechanism                        | Where                                                                                                      | Reuse                                                                                                                                                     |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `listServices` visibility        | `query-services.ts:27-43` (appId in query), `create-wix-bookings-service.ts:166-169` (`!hidden` at `:168`) | **The rule.** Extract `!hidden` into `isListedService`; reuse the `appId` filter shape.                                                                   |
+| `canonicalFormId` GUID check     | `wix-forms/lib/utils/form-id.ts` (public export)                                                           | Same regex and canonicalisation; not reused directly because its name and docs are form-specific. A 3-line local `canonicalServiceId` keeps names honest. |
+| `ActionError('INVALID_INPUT')`   | `bookings-actions.ts:40`                                                                                   | Same pattern, stricter check.                                                                                                                             |
+| `formUnavailable` outcome        | `create-wix-bookings-service.ts:133-142`                                                                   | createBooking's existing "form could not load" result; unchanged (DL #51: form problems are returned, not thrown).                                        |
+| Slug lookup with `hidden: false` | `wix-bookings-context.ts:193`                                                                              | Shows hidden services are already excluded on the page route. Not touched.                                                                                |
 
 **Null hypothesis — change nothing.** Rejected: the hidden/other-app leak contradicts the "service id only resolves what the site lists" premise of DL #51, and a 500 for a bad id pollutes server error logs and alerts with caller noise. **Weaker alternative — only filter `hidden` in the existing `getBookingServiceById`:** rejected, it would change `serviceById` in the context too (out of scope) and misses other-app services.
 
@@ -105,12 +105,12 @@ export async function getListedServiceById(
 
 ### Error contract
 
-| Case | `getParticipantForm` | `createBooking` | `listSlots` |
-|---|---|---|---|
-| input null / serviceId not a GUID / not a string | 422 `INVALID_INPUT` | 422 `INVALID_INPUT` | 422 `INVALID_INPUT` |
-| nonexistent, hidden, or other app's service | 422 `SERVICE_NOT_FOUND` (identical body) | 200 `formUnavailable` / `FORM_UNAVAILABLE`, no Wix booking call | 422 `SERVICE_NOT_FOUND` (identical body), no Wix availability call |
-| no form / bad form id on service | 500 `INTERNAL_ERROR` (unchanged) | `FORM_UNAVAILABLE` (unchanged) | n/a |
-| Wix Query Services / Get Form / availability failure | 500 `INTERNAL_ERROR` (unchanged) | `FORM_UNAVAILABLE` (unchanged) | 500 `INTERNAL_ERROR` (unchanged) |
+| Case                                                 | `getParticipantForm`                     | `createBooking`                                                 | `listSlots`                                                        |
+| ---------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------ |
+| input null / serviceId not a GUID / not a string     | 422 `INVALID_INPUT`                      | 422 `INVALID_INPUT`                                             | 422 `INVALID_INPUT`                                                |
+| nonexistent, hidden, or other app's service          | 422 `SERVICE_NOT_FOUND` (identical body) | 200 `formUnavailable` / `FORM_UNAVAILABLE`, no Wix booking call | 422 `SERVICE_NOT_FOUND` (identical body), no Wix availability call |
+| no form / bad form id on service                     | 500 `INTERNAL_ERROR` (unchanged)         | `FORM_UNAVAILABLE` (unchanged)                                  | n/a                                                                |
+| Wix Query Services / Get Form / availability failure | 500 `INTERNAL_ERROR` (unchanged)         | `FORM_UNAVAILABLE` (unchanged)                                  | 500 `INTERNAL_ERROR` (unchanged)                                   |
 
 Client effect (`booking-flow.ts`): `getParticipantForm` throw → `FORM_UNAVAILABLE` (`:342-345`); `listSlots` throw → `SlotsFailure.UNKNOWN` + the error message (`:308-312`), so a stale link shows "Booking service not found." as the slots message — acceptable for a service the site no longer lists; `createBooking` throw → `describeBookingError` → `BookingFailure.UNKNOWN` (`booking-outcome.ts:75-78`).
 
@@ -123,17 +123,18 @@ Client effect (`booking-flow.ts`): `getParticipantForm` throw → `FORM_UNAVAILA
    - `test/participant-form.test.ts` (or the service test): `getParticipantForm` → `ActionError` `SERVICE_NOT_FOUND` for empty result, hidden, other-app, with **equal** code and message across the three; non-GUID (`'abc'`, `{}`, `' '`, GUID + `'\n'`) → `INVALID_INPUT`; upper-case GUID is lowercased into the filter.
    - `test/create-booking-validation.test.ts`: hidden / other-app service → `formUnavailable` and the Create Booking fetch is **never** called; non-GUID → `INVALID_INPUT`; `createBooking.handler(null)` and `(undefined)` → `INVALID_INPUT` (not a `TypeError`).
    - `test/wix-bookings-service.test.ts` (listSlots): empty / hidden / other-app lookup → `SERVICE_NOT_FOUND` with equal code and message, and neither availability API is called; listed service → slots as today, lookup filter `{ _id, appId }`; action-level non-GUID and null input → `INVALID_INPUT`.
-1b. **Migrate existing tests (no assertion changes).** These files mock `getBookingServiceById` and switch to mocking `getListedServiceById`: `test/booking-flow.interactive.test.ts`, `test/create-booking-validation.test.ts`, `test/participant-form.test.ts`, `test/participant-phone.interactive.test.ts`, `test/create-booking-address.test.ts`, `test/participant-phone.test.ts`, `test/wix-bookings-service.test.ts`. Their fixture service ids (e.g. `'svc-qa'`) become GUIDs, since the actions now reject non-GUIDs — e.g. `create-booking-validation.test.ts:183-190` calls `createBooking.handler` with `serviceId: 'svc-qa'` and would otherwise throw `INVALID_INPUT`. `wix-bookings-service.test.ts` drives the service's `listSlots`, so it also mocks the lookup for those tests (`booking-flow.interactive.test.ts:26` mocks the whole actions module, so it needs no lookup mock for `listSlots`). What each test asserts stays the same, except these expected id-related changes (grep of `test/` for `toHaveBeenCalledWith` / `'svc-` on the design date; re-grep when implementing):
+     1b. **Migrate existing tests (no assertion changes).** These files mock `getBookingServiceById` and switch to mocking `getListedServiceById`: `test/booking-flow.interactive.test.ts`, `test/create-booking-validation.test.ts`, `test/participant-form.test.ts`, `test/participant-phone.interactive.test.ts`, `test/create-booking-address.test.ts`, `test/participant-phone.test.ts`, `test/wix-bookings-service.test.ts`. Their fixture service ids (e.g. `'svc-qa'`) become GUIDs, since the actions now reject non-GUIDs — e.g. `create-booking-validation.test.ts:183-190` calls `createBooking.handler` with `serviceId: 'svc-qa'` and would otherwise throw `INVALID_INPUT`. `wix-bookings-service.test.ts` drives the service's `listSlots`, so it also mocks the lookup for those tests (`booking-flow.interactive.test.ts:26` mocks the whole actions module, so it needs no lookup mock for `listSlots`). What each test asserts stays the same, except these expected id-related changes (grep of `test/` for `toHaveBeenCalledWith` / `'svc-` on the design date; re-grep when implementing):
    - `participant-form.test.ts:183` — `expect(mockGetBookingServiceById).toHaveBeenCalledWith(mockClient, 'svc-qa')` → the `getListedServiceById` mock called with `(mockClient, <GUID>, <bookingAppId>)`.
    - `participant-form.test.ts:325` — `bookings.getParticipantForm` called with `'svc-1'` → the GUID fixture id (the action passes the canonical id).
    - `participant-form.test.ts:269` — `'svc-missing'` with a mocked `undefined` lookup expecting a plain `Error('Booking service not found.')` → a GUID with an `undefined` lookup result expecting `ActionError` code `SERVICE_NOT_FOUND`; this is the new red test of step 1, not a migrated one.
    - `participant-form.test.ts:274-284` — kept, assertions change: expects `ActionError` `INVALID_INPUT` (not `'Service ID is missing.'`) and no Query Services fetch (not `mockGetBookingServiceById` not called).
    - `wix-bookings-service.test.ts:174-182` (round-4 review) — `listAvailabilityTimeSlots` called with `serviceId: 'svc-1'` → the GUID fixture id.
-   No other test asserts on the service id passed to the lookup.
-   **Canonical id downstream (round-4 review).** After the id check, the canonical id is what every in-process step uses: the service's `listSlots` passes it to `listAvailabilityTimeSlots` / `listEventTimeSlots`, and `createBooking` passes it to `bookAndCheckout` (`slotData.serviceId`). Tested with an upper-case, padded id.
+     No other test asserts on the service id passed to the lookup.
+     **Canonical id downstream (round-4 review).** After the id check, the canonical id is what every in-process step uses: the service's `listSlots` passes it to `listAvailabilityTimeSlots` / `listEventTimeSlots`, and `createBooking` passes it to `bookAndCheckout` (`slotData.serviceId`). Tested with an upper-case, padded id.
 
    **Mocking for real-lookup tests.** `participant-form.test.ts:14` mocks the whole `query-services` module, so the non-GUID tests cannot reach the real `getListedServiceById`. Change the mock to a partial one: `vi.mock('../lib/wix-apis/query-services.js', async (importActual) => ({ ...(await importActual()), getBookingServiceById: vi.fn() }))`, keep `getListedServiceById` mocked per test with `vi.mocked(...).mockImplementation` / restore to the actual via `vi.importActual` in the non-GUID tests, and stub `wixFetch` by mocking `@jay-framework/wix-server-client/client` (the import at `query-services.ts:2`; the `:11` mock is only `stack-server-runtime`) to assert it is **not** called. The same partial-mock + `wixFetch` stub applies to the in-process non-GUID tests of the service's `listSlots` and `createBooking` (in `wix-bookings-service.test.ts` / `create-booking-validation.test.ts`).
    - Each test carries the bug doc comment (expected vs actual, "DL #60").
+
 2. Implement Design; tests green; `yarn test` in wix-bookings, `yarn build`.
 3. CHANGELOG `## Unreleased` → Fixed: hidden/other-app services no longer expose a participant form or slots, nor accept a booking; bad service ids are 422.
 4. Live QA (below), demo video at the workspace root, then flip status to `[Implemented]` with Implementation Results.
@@ -182,6 +183,7 @@ Client effect (`booking-flow.ts`): `getParticipantForm` throw → `FORM_UNAVAILA
 Implemented 2026-12-02 on `bookings-participant-form-hardening`. Live QA (L1–L7) passed 2026-12-02; see below.
 
 **What landed**
+
 - `lib/utils/service-id.ts`: `canonicalServiceId`, `requireServiceId`, `INVALID_SERVICE_ID_MESSAGE`.
 - `lib/wix-apis/query-services.ts`: `isListedService`, `getListedServiceById` (id check, `{ _id, appId }` filter, predicate). `getBookingServiceById` unchanged (context and `createUncheckedBooking`).
 - `lib/actions/bookings-actions.ts`: `requireServiceId(input?.serviceId)` in `listSlots`, `getParticipantForm`, `createBooking`; each passes the canonical id on.
@@ -189,6 +191,7 @@ Implemented 2026-12-02 on `bookings-participant-form-hardening`. Live QA (L1–L
 - `SERVICE_NOT_FOUND_MESSAGE` in `lib/utils/booking-outcome.ts`; CHANGELOG `## Unreleased` → Fixes.
 
 **Deviations**
+
 1. **GUID + `'\n'` is accepted, not refused.** Step 1 listed it as a non-GUID, but the Design's own rule is "trim, then GUID" (as `canonicalFormId`), and trim removes a trailing newline, so the id canonicalises to the plain GUID — which is what reaches the filter, so nothing widens. The tests use GUID + `'\nx'` and GUID + `'0'` (and the regex keeps no `m` flag) instead.
 2. **An 8th test file migrated:** `test/generate-agent-kit.test.ts` mocked the whole `query-services` module and reaches `listServices`, which now imports `isListedService`; its mock became partial (`importActual` + override). No assertion changed.
 3. **All migrated `query-services` mocks are partial** (`...importActual()` plus `vi.fn()` for `queryBookingServices`, `getBookingServiceById`, `getListedServiceById`), not only `participant-form.test.ts`, so `isListedService` stays real everywhere. Real-lookup tests restore the actual `getListedServiceById` per test and stub `wixFetch` (partial mock of `@jay-framework/wix-server-client/client`, keeping `WixApiError`).
@@ -196,10 +199,12 @@ Implemented 2026-12-02 on `bookings-participant-form-hardening`. Live QA (L1–L
 5. Service-level `getParticipantForm` no longer has its own string check: `getListedServiceById` throws `INVALID_INPUT` for it (as designed). `'Service ID is missing.'` appears nowhere else in the repo (grep).
 
 **Tests**
+
 - Red first: 90 of 210 wix-bookings tests failed before the code change (the new DL #60 tests, plus migrated tests whose production path still called `getBookingServiceById`), each for the expected reason (missing `ActionError` codes, unfiltered lookup, no id check).
 - After: wix-bookings 210/210 with `LC_ALL=en_US.UTF-8` (209/210 in the default locale: the known `formatSlotLabel` locale test); wix-forms 887/887. `yarn build` and `validate-plugin` pass for both; `tsc --noEmit` clean.
 
 **Live QA (2026-12-02, QA testbed)** — L1–L7 all PASS (packed tarballs of the branch, visitor session).
+
 - L1: full booking on a listed service, through to the checkout redirect.
 - L2: non-GUID `serviceId` → 422 `INVALID_INPUT` on `getParticipantForm`, `listSlots` and `createBooking`.
 - L3: random GUID → 422 `SERVICE_NOT_FOUND` on `getParticipantForm` and `listSlots`; `createBooking` → `FORM_UNAVAILABLE`.
@@ -210,6 +215,7 @@ Implemented 2026-12-02 on `bookings-participant-form-hardening`. Live QA (L1–L
 - The QA service hidden for L4–L6 was restored afterwards. The QA testbed's `/book` page needed address bindings added (a testbed gap, not this change).
 
 **Findings outside scope**
+
 - (a) The L6 Wix 428 reaches the caller as HTTP 500 `INTERNAL_ERROR` with no dev-server log line, which makes it hard to diagnose. Follow-up candidate.
 - (b) In one QA attempt, re-booking an already-booked slot: Wix created a booking but `createBooking` returned 500 instead of the checkout redirect. Appears to be pre-existing booking-and-checkout behaviour. Follow-up candidate.
 - (c) Services on the default form id (all zeros) return the site's default booking form fields (6) — DL #51 behaviour, unchanged here.
