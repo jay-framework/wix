@@ -6,20 +6,25 @@
  * from the log's fixture table (bookings column), never from current output.
  */
 
+import { QA_SERVICE_ID, SERVICE_ID, DEFAULT_FORM_SERVICE_ID } from './support/service-ids.js';
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 vi.mock('@jay-framework/stack-server-runtime', () => ({
     registerService: vi.fn(),
 }));
-vi.mock('../lib/wix-apis/query-services.js', () => ({
+vi.mock('@jay-framework/wix-server-client/client', () => ({ wixFetch: vi.fn() }));
+vi.mock('../lib/wix-apis/query-services.js', async (importActual) => ({
+    ...(await importActual<typeof import('../lib/wix-apis/query-services.js')>()),
     queryBookingServices: vi.fn(),
     getBookingServiceById: vi.fn(),
+    getListedServiceById: vi.fn(),
 }));
 
 import { readFileSync } from 'node:fs';
 import { ActionError } from '@jay-framework/fullstack-component';
 import { readFieldKey, type RawForm } from '@jay-framework/wix-forms';
-import { getBookingServiceById } from '../lib/wix-apis/query-services.js';
+import { wixFetch } from '@jay-framework/wix-server-client/client';
+import { getListedServiceById } from '../lib/wix-apis/query-services.js';
 import { createWixBookingsService } from '../lib/services/create-wix-bookings-service.js';
 import { getParticipantForm } from '../lib/actions/bookings-actions.js';
 import {
@@ -36,7 +41,7 @@ import {
     type GetFormFixture,
 } from './support/form-kinds.js';
 
-const mockGetBookingServiceById = vi.mocked(getBookingServiceById);
+const mockGetListedServiceById = vi.mocked(getListedServiceById);
 const mockClient = {} as Parameters<typeof createWixBookingsService>[0];
 const config = {
     bookingAppId: 'booking-app-1',
@@ -168,11 +173,11 @@ describe('WixBookingsService.getParticipantForm (DL #51 §3)', () => {
 
     /** DL #52 B2: the address is a field with all 247 countries; nothing is unsupported. */
     it('reads the QA form through getRawForm, in layout order, with the address supported', async () => {
-        mockGetBookingServiceById.mockResolvedValue({ form: { id: QA_FORM_ID } });
+        mockGetListedServiceById.mockResolvedValue({ form: { id: QA_FORM_ID } });
         const forms = formsReturning(rawFormFixture('booking-form'));
 
         const projected = await createWixBookingsService(mockClient, config).getParticipantForm(
-            'svc-qa',
+            QA_SERVICE_ID,
             forms,
         );
 
@@ -180,16 +185,20 @@ describe('WixBookingsService.getParticipantForm (DL #51 §3)', () => {
         const address = projected.fields.find((field) => field.type === 'ADDRESS')!.address!;
         expect(address.countries).toHaveLength(247);
         expect(forms.getRawForm).toHaveBeenCalledWith(QA_FORM_ID);
-        expect(mockGetBookingServiceById).toHaveBeenCalledWith(mockClient, 'svc-qa');
+        expect(mockGetListedServiceById).toHaveBeenCalledWith(
+            mockClient,
+            QA_SERVICE_ID,
+            config.bookingAppId,
+        );
     });
 
     /** F4 / Q16: the all-zero id is the site's default "Booking form", a real form. */
     it('reads the default form (all-zero id) like any other form', async () => {
-        mockGetBookingServiceById.mockResolvedValue({ form: { id: ZERO_FORM_ID } });
+        mockGetListedServiceById.mockResolvedValue({ form: { id: ZERO_FORM_ID } });
         const forms = formsReturning(rawFormFixture('default-form'));
 
         const projected = await createWixBookingsService(mockClient, config).getParticipantForm(
-            'svc-default',
+            DEFAULT_FORM_SERVICE_ID,
             forms,
         );
 
@@ -200,10 +209,10 @@ describe('WixBookingsService.getParticipantForm (DL #51 §3)', () => {
     it('skips a hidden field with a server warning', async () => {
         const form = rawFormFixture('booking-form');
         form.formFields!.find((field) => field.inputOptions?.target === 'phone')!.hidden = true;
-        mockGetBookingServiceById.mockResolvedValue({ form: { id: QA_FORM_ID } });
+        mockGetListedServiceById.mockResolvedValue({ form: { id: QA_FORM_ID } });
 
         const projected = await createWixBookingsService(mockClient, config).getParticipantForm(
-            'svc-qa',
+            QA_SERVICE_ID,
             formsReturning(form),
         );
 
@@ -217,10 +226,10 @@ describe('WixBookingsService.getParticipantForm (DL #51 §3)', () => {
     it('names a required hidden field in its warning', async () => {
         const form = rawFormFixture('booking-form');
         form.formFields!.find((field) => field.inputOptions?.target === 'email')!.hidden = true;
-        mockGetBookingServiceById.mockResolvedValue({ form: { id: QA_FORM_ID } });
+        mockGetListedServiceById.mockResolvedValue({ form: { id: QA_FORM_ID } });
 
         await createWixBookingsService(mockClient, config).getParticipantForm(
-            'svc-qa',
+            QA_SERVICE_ID,
             formsReturning(form),
         );
 
@@ -233,10 +242,10 @@ describe('WixBookingsService.getParticipantForm (DL #51 §3)', () => {
         const form = rawFormFixture('booking-form');
         delete form.formFields!.find((field) => field.inputOptions?.target === 'phone')!
             .inputOptions!.target;
-        mockGetBookingServiceById.mockResolvedValue({ form: { id: QA_FORM_ID } });
+        mockGetListedServiceById.mockResolvedValue({ form: { id: QA_FORM_ID } });
 
         const projected = await createWixBookingsService(mockClient, config).getParticipantForm(
-            'svc-qa',
+            QA_SERVICE_ID,
             formsReturning(form),
         );
 
@@ -248,39 +257,124 @@ describe('WixBookingsService.getParticipantForm (DL #51 §3)', () => {
 
     /** DL #51 test 8a. Security: a crafted form id never reaches a Get Form path. */
     it('throws for a non-GUID form id without calling getRawForm', async () => {
-        mockGetBookingServiceById.mockResolvedValue({ form: { id: '../x' } });
+        mockGetListedServiceById.mockResolvedValue({ form: { id: '../x' } });
         const forms = formsReturning(rawFormFixture('booking-form'));
 
         await expect(
-            createWixBookingsService(mockClient, config).getParticipantForm('svc-1', forms),
+            createWixBookingsService(mockClient, config).getParticipantForm(SERVICE_ID, forms),
         ).rejects.toThrow('Form ID is not a valid Wix form id.');
         expect(forms.getRawForm).not.toHaveBeenCalled();
     });
 
-    it('throws when the service has no form, or does not exist', async () => {
+    it('throws when the service has no form', async () => {
         const forms = formsReturning(rawFormFixture('booking-form'));
         const service = createWixBookingsService(mockClient, config);
 
-        mockGetBookingServiceById.mockResolvedValueOnce({});
-        await expect(service.getParticipantForm('svc-1', forms)).rejects.toThrow(
+        mockGetListedServiceById.mockResolvedValueOnce({});
+        await expect(service.getParticipantForm(SERVICE_ID, forms)).rejects.toThrow(
             'This booking service has no participant form.',
-        );
-        mockGetBookingServiceById.mockResolvedValueOnce(undefined);
-        await expect(service.getParticipantForm('svc-missing', forms)).rejects.toThrow(
-            'Booking service not found.',
         );
         expect(forms.getRawForm).not.toHaveBeenCalled();
     });
 
-    it('rejects a non-string service id before calling Wix', async () => {
+    /** DL #51 Q15 + DL #60: an object never reaches the query filter, even from an in-process caller. */
+    it('rejects a non-string service id with INVALID_INPUT before calling Wix', async () => {
+        await useActualLookup();
         const forms = formsReturning(rawFormFixture('booking-form'));
-        await expect(
-            createWixBookingsService(mockClient, config).getParticipantForm(
-                { $ne: null } as unknown as string,
-                forms,
-            ),
-        ).rejects.toThrow('Service ID is missing.');
-        expect(mockGetBookingServiceById).not.toHaveBeenCalled();
+        const call = createWixBookingsService(mockClient, config).getParticipantForm(
+            { $ne: null } as unknown as string,
+            forms,
+        );
+        await expect(call).rejects.toBeInstanceOf(ActionError);
+        await expect(call).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+        expect(wixFetch).not.toHaveBeenCalled();
+    });
+});
+
+async function useActualLookup() {
+    const actual = await vi.importActual<typeof import('../lib/wix-apis/query-services.js')>(
+        '../lib/wix-apis/query-services.js',
+    );
+    mockGetListedServiceById.mockImplementation(actual.getListedServiceById);
+}
+
+/**
+ * Bug: a missing, hidden or other-app service id was a 500 (missing) or exposed the participant
+ * form (hidden, other app). Found in: DL #60 Problem 1-2.
+ * Expected: one ActionError SERVICE_NOT_FOUND (same code and message for all three), no Get Form.
+ * Actual: plain Error 'Booking service not found.' for missing; the form for hidden / other app.
+ */
+describe('WixBookingsService.getParticipantForm visibility (DL #60)', () => {
+    const forms = () => formsReturning(rawFormFixture('booking-form'));
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(wixFetch).mockReset();
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    async function refusalFor(wixServices: unknown[]) {
+        await useActualLookup();
+        vi.mocked(wixFetch).mockResolvedValueOnce({ services: wixServices });
+        const formsService = forms();
+        const error = await createWixBookingsService(mockClient, config)
+            .getParticipantForm(QA_SERVICE_ID, formsService)
+            .catch((caught: unknown) => caught);
+        expect(formsService.getRawForm).not.toHaveBeenCalled();
+        return error as ActionError;
+    }
+
+    it("refuses a missing, a hidden and another app's service identically", async () => {
+        const missing = await refusalFor([]);
+        const hidden = await refusalFor([
+            { _id: QA_SERVICE_ID, hidden: true, form: { id: QA_FORM_ID } },
+        ]);
+        // Wix filters another app's service out by the appId in the query: an empty result.
+        const otherApp = await refusalFor([]);
+
+        expect(missing).toBeInstanceOf(ActionError);
+        expect(missing).toMatchObject({
+            code: 'SERVICE_NOT_FOUND',
+            message: 'Booking service not found.',
+        });
+        for (const error of [hidden, otherApp]) {
+            expect(error).toBeInstanceOf(ActionError);
+            expect({ code: error.code, message: error.message }).toEqual({
+                code: missing.code,
+                message: missing.message,
+            });
+        }
+        expect(vi.mocked(wixFetch).mock.calls[2]![2]).toMatchObject({
+            body: { query: { filter: { _id: QA_SERVICE_ID, appId: config.bookingAppId } } },
+        });
+    });
+
+    it.each([['abc'], [{}], [' '], [`${QA_SERVICE_ID}\nx`], [`${QA_SERVICE_ID}0`]])(
+        'refuses service id %j with INVALID_INPUT and no Wix call',
+        async (serviceId) => {
+            await useActualLookup();
+            const call = createWixBookingsService(mockClient, config).getParticipantForm(
+                serviceId as unknown as string,
+                forms(),
+            );
+            await expect(call).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+            expect(wixFetch).not.toHaveBeenCalled();
+        },
+    );
+
+    it('lowercases an upper-case GUID into the query filter', async () => {
+        await useActualLookup();
+        vi.mocked(wixFetch).mockResolvedValueOnce({
+            services: [{ _id: QA_SERVICE_ID, form: { id: QA_FORM_ID } }],
+        });
+
+        await createWixBookingsService(mockClient, config).getParticipantForm(
+            ` ${QA_SERVICE_ID.toUpperCase()} `,
+            forms(),
+        );
+
+        expect(vi.mocked(wixFetch).mock.calls[0]![2]).toMatchObject({
+            body: { query: { filter: { _id: QA_SERVICE_ID, appId: config.bookingAppId } } },
+        });
     });
 });
 
@@ -290,7 +384,7 @@ describe('wixBookings.getParticipantForm query (DL #51 test 8b)', () => {
      * Expected: a caller mistake is a 4xx ActionError INVALID_INPUT (as DL #49 does for form ids),
      * and the bookings service is never called.
      */
-    it.each([[{ $ne: null }], [''], [undefined]])(
+    it.each([[{ $ne: null }], [''], [undefined], ['abc'], [' '], [`${SERVICE_ID}\nx`]])(
         'refuses serviceId %j with an INVALID_INPUT ActionError',
         async (serviceId) => {
             const bookings = { getParticipantForm: vi.fn() };
@@ -305,6 +399,27 @@ describe('wixBookings.getParticipantForm query (DL #51 test 8b)', () => {
         },
     );
 
+    it('refuses a null input with INVALID_INPUT, not a TypeError', async () => {
+        const bookings = { getParticipantForm: vi.fn() };
+        const call = getParticipantForm.handler(
+            null as unknown as { serviceId: string },
+            bookings as never,
+            formsReturning(rawFormFixture('booking-form')),
+        );
+        await expect(call).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+    });
+
+    it('passes the canonical (lowercase, trimmed) id to the bookings service', async () => {
+        const bookings = { getParticipantForm: vi.fn(async () => BOOKING_FORM_PROJECTION) };
+        const forms = formsReturning(rawFormFixture('booking-form'));
+        await getParticipantForm.handler(
+            { serviceId: ` ${SERVICE_ID.toUpperCase()}\t` },
+            bookings as never,
+            forms,
+        );
+        expect(bookings.getParticipantForm).toHaveBeenCalledWith(SERVICE_ID, forms);
+    });
+
     it('accepts only a serviceId', () => {
         expectTypeOf<Parameters<typeof getParticipantForm.handler>[0]>().toEqualTypeOf<{
             serviceId: string;
@@ -316,13 +431,13 @@ describe('wixBookings.getParticipantForm query (DL #51 test 8b)', () => {
         const forms = formsReturning(rawFormFixture('booking-form'));
 
         const result = await getParticipantForm.handler(
-            { serviceId: 'svc-1' },
+            { serviceId: SERVICE_ID },
             bookings as never,
             forms,
         );
 
         expect(result).toBe(BOOKING_FORM_PROJECTION);
-        expect(bookings.getParticipantForm).toHaveBeenCalledWith('svc-1', forms);
+        expect(bookings.getParticipantForm).toHaveBeenCalledWith(SERVICE_ID, forms);
     });
 });
 

@@ -37,9 +37,11 @@ vi.mock('../lib/wix-apis/create-booking.js', () => ({ createBookingRecord: vi.fn
 vi.mock('../lib/wix-apis/create-booking-cart.js', () => ({ createBookingCart: vi.fn() }));
 vi.mock('../lib/wix-apis/calculate-cart.js', () => ({ calculateBookingCart: vi.fn() }));
 vi.mock('../lib/wix-apis/place-order.js', () => ({ placeBookingOrder: vi.fn() }));
-vi.mock('../lib/wix-apis/query-services.js', () => ({
+vi.mock('../lib/wix-apis/query-services.js', async (importActual) => ({
+    ...(await importActual<typeof import('../lib/wix-apis/query-services.js')>()),
     queryBookingServices: vi.fn(),
     getBookingServiceById: vi.fn(),
+    getListedServiceById: vi.fn(),
 }));
 
 import type { RawForm } from '@jay-framework/wix-forms';
@@ -48,7 +50,7 @@ import { createBookingRecord } from '../lib/wix-apis/create-booking.js';
 import { createBookingCart } from '../lib/wix-apis/create-booking-cart.js';
 import { calculateBookingCart } from '../lib/wix-apis/calculate-cart.js';
 import { placeBookingOrder } from '../lib/wix-apis/place-order.js';
-import { getBookingServiceById } from '../lib/wix-apis/query-services.js';
+import { getListedServiceById } from '../lib/wix-apis/query-services.js';
 import { createWixBookingsService } from '../lib/services/create-wix-bookings-service.js';
 import { BookingFailure } from '../lib/contracts/booking-flow.jay-contract';
 import type { CreateBookingInput } from '../lib/types.js';
@@ -108,7 +110,7 @@ function postedFormSubmission() {
 beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    vi.mocked(getBookingServiceById).mockResolvedValue({
+    vi.mocked(getListedServiceById).mockResolvedValue({
         form: { id: QA_FORM_ID },
         payment: { options: { online: false, inPerson: true } },
     });

@@ -18,7 +18,8 @@ vi.mock('@jay-framework/wix-forms', () => ({
 }));
 vi.mock('@jay-framework/wix-server-client', () => ({ WIX_CLIENT_SERVICE: 'client' }));
 vi.mock('@jay-framework/wix-server-client/client', () => ({ wixFetch: vi.fn() }));
-vi.mock('../lib/wix-apis/query-services.js', () => ({
+vi.mock('../lib/wix-apis/query-services.js', async (importActual) => ({
+    ...(await importActual<typeof import('../lib/wix-apis/query-services.js')>()),
     queryBookingServices: vi.fn(),
 }));
 vi.mock('../lib/wix-apis/query-staff-members.js', () => ({

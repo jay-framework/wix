@@ -33,6 +33,9 @@ export function describeServicesError(error: unknown): Outcome<ServicesFailure> 
 export const FORM_UNAVAILABLE_MESSAGE =
     'Could not load the participant form. Please try again later.';
 
+/** A service id the site does not list: missing, hidden or another app's alike (DL #60 Q1). */
+export const SERVICE_NOT_FOUND_MESSAGE = 'Booking service not found.';
+
 /** Wix rate limiting (429) is transient; the visitor sees no API text. */
 const RATE_LIMITED_MESSAGE = 'Booking is busy right now. Please wait a minute and try again.';
 
