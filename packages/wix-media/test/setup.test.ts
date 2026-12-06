@@ -3,9 +3,15 @@
 import type { WixClient } from '@wix/sdk';
 import { describe, expect, it } from 'vitest';
 import { WIX_CLIENT_SERVICE } from '@jay-framework/wix-server-client';
-import type { PluginSetupContext } from '@jay-framework/stack-server-runtime';
+import type { PluginSetupContext, PluginSetupPrompt } from '@jay-framework/stack-server-runtime';
 
 import { setupWixMedia } from '../lib/setup.js';
+
+const noPrompt: PluginSetupPrompt = {
+    input: () => Promise.reject(new Error('prompt not available in tests')),
+    confirm: () => Promise.reject(new Error('prompt not available in tests')),
+    select: () => Promise.reject(new Error('prompt not available in tests')),
+};
 
 function createSetupContext(services: Map<symbol, unknown>, initError?: Error): PluginSetupContext {
     return {
@@ -15,6 +21,8 @@ function createSetupContext(services: Map<symbol, unknown>, initError?: Error): 
         services,
         initError,
         force: false,
+        interactive: false,
+        prompt: noPrompt,
     };
 }
 

@@ -100,7 +100,7 @@ describe('rich-forms.md §4b checkbox-chip example (DL#44 Phase 5)', () => {
             'contact.interests.invalid',
         );
         expect(await compileValidations(withoutParent)).toContain(
-            'the data field [contact.interests.invalid] not found in Jay data',
+            'the data field [contact.interests.invalid] not found in Jay data — it is defined in the enclosing scope; reach it with $parent.contact.interests.invalid',
         );
     });
 

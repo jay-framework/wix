@@ -146,4 +146,7 @@ jay-stack dev
 | [store-configuration.md](store-configuration.md) | wix-stores | Project config for **Catalog V3** stores (`@jay-framework/wix-stores`). For Catalog V1, use `config/.wix-stores-v1.yaml` with `@jay-framework/wix-stores-v1`. |
 | [wix-stores-dashboard-content.md](wix-stores-dashboard-content.md) | wix-stores | **Plugin** `@jay-framework/wix-stores` · **contracts** `product-search`, `category-products`, `product-spotlight`, `category-list`, and the dynamic `product-page`. |
 | [a11y-patterns.md](a11y-patterns.md) | a11y-validator | Common accessibility patterns and how to fix validation errors. Each section corresponds to an a11y-validator rule. |
+| [focus-and-dialogs.md](focus-and-dialogs.md) | a11y-validator | Keyboard focus, modal dialogs, popovers and scroll lock, and how to fix each a11y-validator focus warning. |
+| [forms-and-autofill.md](forms-and-autofill.md) | a11y-validator | Labels, hints, error messages, validation styling and autocomplete, and how to fix each `[a11y/…]` form finding. |
+| [swipe-gestures.md](swipe-gestures.md) | a11y-validator | Build swipeable tabs, carousels and galleries with CSS scroll snap, and how to fix each `SWIPE-…` warning. |
 | [wix-media.md](wix-media.md) | wix-media | How to use images, video, documents, and audio from Wix Media Manager in jay-html templates. |
