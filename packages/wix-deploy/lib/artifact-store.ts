@@ -74,8 +74,63 @@ export interface BackendFileItem {
 
 /** Items per page when enumerating instances. */
 const LIST_PAGE_SIZE = 100;
+/** Items per page when listing every instance of a version — Wix Data's query maximum (DL #63). */
+const ALL_INSTANCES_PAGE_SIZE = 1000;
+/** All a listing reads; `content` (the rendered cache, tens of KB per item) stays in the DB (DL #63). */
+const LISTING_FIELDS = ['path', 'params', 'route'];
+const ALL_INSTANCES_KEY = 'all';
 /** Minimum time between DB revalidations of one locally cached, TTL-expired instance. */
 const REVALIDATE_MIN_INTERVAL_MS = 5_000;
+
+/** An instance of any route, as listed for the page inventory (`/_wix/pages.json`, DL #63). */
+export interface RouteInstanceRef {
+    route: string;
+    params: Record<string, string>;
+}
+
+function parseParams(
+    params: string | Record<string, string> | undefined,
+): Record<string, string> | undefined {
+    return typeof params === 'string' ? JSON.parse(params) : params;
+}
+
+function isStaticRoute(route: RouteEntry): boolean {
+    return route.segments.every((segment) => segment.type === 'static');
+}
+
+/**
+ * A concrete page path from a route pattern + instance params. Mirrors the framework's
+ * `buildUrlFromManifest`, which `production-server/serve` doesn't export.
+ */
+export function buildPagePath(pattern: string, params: Record<string, string>): string {
+    return (
+        pattern
+            .replace(/\[\[(\w+)\]\]/g, (_, name) => params[name] || '')
+            .replace(/\[\.\.\.(\w+)\]/g, (_, name) => params[name] || '')
+            .replace(/\[(\w+)\]/g, (_, name) => params[name] || '')
+            .replace(/\/\/+/g, '/')
+            .replace(/\/$/, '') || '/'
+    );
+}
+
+/**
+ * The indexable page paths for the Wix page inventory (DL #63): every static route from the
+ * manifest, plus each listed instance of a dynamic route. Instances of static, unknown, devOnly
+ * or noIndex routes are ignored, so a static page is listed once whether or not it has an item.
+ */
+export function pagePaths(routes: RouteEntry[], instances: RouteInstanceRef[]): string[] {
+    const indexable = routes.filter((route) => !route.devOnly && !route.noIndex);
+    const dynamicPatterns = new Set(
+        indexable.filter((route) => !isStaticRoute(route)).map((route) => route.pattern),
+    );
+    const paths = indexable.filter(isStaticRoute).map((route) => buildPagePath(route.pattern, {}));
+    for (const instance of instances) {
+        if (dynamicPatterns.has(instance.route)) {
+            paths.push(buildPagePath(instance.route, instance.params));
+        }
+    }
+    return paths;
+}
 
 function errorCode(err: any): string | undefined {
     return err?.details?.applicationError?.code ?? err?.code;
@@ -151,6 +206,7 @@ export class WixDataArtifactStore implements ArtifactStore {
     private manifestCache?: RouteManifest;
     private fetchPromises = new Map<string, Promise<string>>();
     private readonly listCache: SwrCache<InstanceRef[]>;
+    private readonly allInstancesCache: SwrCache<RouteInstanceRef[]>;
     private readonly lastRevalidated = new Map<string, number>();
 
     constructor(options: WixDataArtifactStoreOptions) {
@@ -161,6 +217,9 @@ export class WixDataArtifactStore implements ArtifactStore {
         this.dataClient = options.wixClient.use({ items });
         this.moduleRegistry = options.moduleRegistry || {};
         this.listCache = new SwrCache<InstanceRef[]>(options.listTtlMs ?? DEFAULT_LIST_TTL_MS);
+        this.allInstancesCache = new SwrCache<RouteInstanceRef[]>(
+            options.listTtlMs ?? DEFAULT_LIST_TTL_MS,
+        );
         fs.mkdirSync(this.cacheDir, { recursive: true });
     }
 
@@ -246,6 +305,11 @@ export class WixDataArtifactStore implements ArtifactStore {
         for (const ref of refs) yield ref;
     }
 
+    /** Every instance of this version: one projected query, paged by 1000 (DL #63). */
+    async listAllInstances(): Promise<RouteInstanceRef[]> {
+        return this.allInstancesCache.get(ALL_INSTANCES_KEY, () => this.queryAllInstances());
+    }
+
     /**
      * Upsert an instance: one `insert` at the derived `_id`. On a duplicate id (another server
      * created it, or this is a refresh) the existing item is adopted when it is at least as new,
@@ -288,6 +352,7 @@ export class WixDataArtifactStore implements ArtifactStore {
 
         this.writeToCache(cachePath, stored);
         this.listCache.invalidate(route.pattern);
+        this.allInstancesCache.invalidate(ALL_INSTANCES_KEY);
     }
 
     async removeInstance(route: RouteEntry, params: Record<string, string>): Promise<void> {
@@ -302,6 +367,7 @@ export class WixDataArtifactStore implements ArtifactStore {
         }
         fs.rmSync(path.join(this.cacheDir, cachePath), { force: true });
         this.listCache.invalidate(route.pattern);
+        this.allInstancesCache.invalidate(ALL_INSTANCES_KEY);
     }
 
     private async queryInstances(route: RouteEntry): Promise<InstanceRef[]> {
@@ -314,16 +380,42 @@ export class WixDataArtifactStore implements ArtifactStore {
                 .eq('category', 'instance')
                 .eq('version', this.version)
                 .eq('route', route.pattern)
+                .fields(...LISTING_FIELDS)
                 .skip(offset)
                 .limit(LIST_PAGE_SIZE)
                 .find();
             for (const item of result.items as BackendFileItem[]) {
-                const params =
-                    typeof item.params === 'string' ? JSON.parse(item.params) : item.params;
+                const params = parseParams(item.params);
                 if (params) refs.push({ params, cachePath: item.path });
             }
             hasMore = result.items.length === LIST_PAGE_SIZE;
             offset += LIST_PAGE_SIZE;
+        }
+        return refs;
+    }
+
+    private async queryAllInstances(): Promise<RouteInstanceRef[]> {
+        const refs: RouteInstanceRef[] = [];
+        let offset = 0;
+        let hasMore = true;
+        while (hasMore) {
+            const result = await this.dataClient.items
+                .query(this.collectionId)
+                .eq('category', 'instance')
+                .eq('version', this.version)
+                .fields(...LISTING_FIELDS)
+                .skip(offset)
+                .limit(ALL_INSTANCES_PAGE_SIZE)
+                .find();
+            for (const item of result.items) {
+                const params = parseParams(item.params);
+                // An item without route/params can't become a URL (jay-framework.dev has one).
+                if (typeof item.route === 'string' && params) {
+                    refs.push({ route: item.route, params });
+                }
+            }
+            hasMore = result.items.length === ALL_INSTANCES_PAGE_SIZE;
+            offset += ALL_INSTANCES_PAGE_SIZE;
         }
         return refs;
     }
@@ -571,4 +663,25 @@ export class WixDataArtifactStore implements ArtifactStore {
 
         fs.writeFileSync(fullPath, content, 'utf8');
     }
+}
+
+/**
+ * Page paths for the Wix page inventory (DL #63). On Wix Data, one projected query lists every
+ * instance; any other store (the filesystem store of a local serve) is listed per dynamic route.
+ */
+export async function listPagePaths(
+    manifest: RouteManifest,
+    store: ArtifactStore,
+): Promise<string[]> {
+    if (store instanceof WixDataArtifactStore) {
+        return pagePaths(manifest.routes, await store.listAllInstances());
+    }
+    const instances: RouteInstanceRef[] = [];
+    for (const route of manifest.routes) {
+        if (route.devOnly || route.noIndex || isStaticRoute(route)) continue;
+        for await (const ref of store.listInstances(route)) {
+            instances.push({ route: route.pattern, params: ref.params });
+        }
+    }
+    return pagePaths(manifest.routes, instances);
 }

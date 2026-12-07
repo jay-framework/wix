@@ -143,3 +143,22 @@ describe('findUnbundledProjectActions', () => {
         expect(findUnbundledProjectActions(actions)).toEqual(['my-app.orphan']);
     });
 });
+
+describe('generateEntrySource — page inventory (DL #63)', () => {
+    it('serves /_wix/pages.json from listPagePaths', () => {
+        const source = generate([]);
+        expect(source).toContain(
+            `import { WixDataArtifactStore, listPagePaths } from '@jay-framework/wix-deploy/artifact-store';`,
+        );
+        expect(source).toContain(
+            `if (url.pathname === '/_wix/pages.json') return await pagesJson(manifest);`,
+        );
+    });
+
+    it('generates syntactically valid JavaScript', async () => {
+        const { transform } = await import('esbuild');
+        await expect(
+            transform(generate([]), { format: 'esm', loader: 'js' }),
+        ).resolves.toBeDefined();
+    });
+});
