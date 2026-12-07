@@ -1,0 +1,11 @@
+[
+  { "route": "", "params": {} },
+  { "route": "/docs", "params": {} },
+  { "route": "/docs/plugin/[slug]", "params": { "slug": "getting-started" } },
+  { "route": "/docs/plugin/[slug]", "params": { "slug": "actions" } },
+  { "route": "/blog/[[page]]", "params": {} },
+  { "route": "/blog/[[page]]", "params": { "page": "2" } },
+  { "route": "/dev/[tool]", "params": { "tool": "inspector" } },
+  { "route": "/drafts", "params": {} },
+  { "route": "/removed/[slug]", "params": { "slug": "gone" } }
+]

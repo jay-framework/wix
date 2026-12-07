@@ -70,6 +70,7 @@ Deferred follow-ups for wix-forms: `packages/wix-forms/BACKLOG.md`.
 | 60  | [Participant Form: Service Visibility and Errors](./60%20-%20participant%20form%20service%20visibility%20and%20errors.md) (getParticipantForm, createBooking, listSlots)                   | [Implemented] (live QA passed 2026-12-02 (L1–L7))                                                                                                                      |
 | 61  | [npm Package Metadata](./61%20-%20npm%20package%20metadata.md) (mirrors Jay DL #258)                                                                                                       | [Implemented] (2026-12-07)                                                                                                                                             |
 | 62  | [wix-deploy: Serve the Project's Agent-Discovery Files](./62%20-%20wix-deploy%20agent%20discovery%20files%20and%20sitemap.md) (sync-txt-files: robots.txt, llms.txt, ads.txt)              | [Implemented] — Phase 1 (wix-deploy); website pending                                                                                                                  |
+| 63  | [/\_wix/pages.json from One Projected Listing](./63%20-%20wix%20pages.json%20single%20projected%20listing.md) (wix-deploy artifact store, BaaS entry)                                      | [Implemented] (2026-12-07)                                                                                                                                             |
 
 ## Packages Covered
 

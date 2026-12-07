@@ -253,7 +253,7 @@ import {
 } from '@jay-framework/production-server/serve';
 import { parseCookies, getService } from '@jay-framework/stack-server-runtime';
 import { WIX_CLIENT_SERVICE } from '@jay-framework/wix-server-client';
-import { WixDataArtifactStore } from '@jay-framework/wix-deploy/artifact-store';
+import { WixDataArtifactStore, listPagePaths } from '@jay-framework/wix-deploy/artifact-store';
 
 // Module registry — npm packages + server elements (all bundled by esbuild)
 const MODULE_REGISTRY = {
@@ -350,53 +350,13 @@ function errorPage(title, err, path) {
     return new Response(html, { status: 500, headers: { 'Content-Type': 'text/html' } });
 }
 
-// Build a concrete URL from a route pattern + instance params (mirrors framework generate-sitemap.ts)
-function buildUrl(pattern, params) {
-    return (
-        pattern
-            .replace(/\\[\\[(\\w+)\\]\\]/g, (_, n) => params[n] || '')
-            .replace(/\\[\\.\\.\\.(\\w+)\\]/g, (_, n) => params[n] || '')
-            .replace(/\\[(\\w+)\\]/g, (_, n) => params[n] || '')
-            .replace(/\\/\\/+/g, '/')
-            .replace(/\\/$/, '') || '/'
-    );
-}
-
 // Serve the Wix page inventory (/_wix/pages.json) — Wix reads this to build /sitemap.xml.
-// Instances come from the store's (TTL-cached) listing, so new items appear within the list TTL.
-// Streamed to handle large page counts. All pages are static (Jay resolves params itself).
-function streamPagesJson(manifest) {
-    const enc = new TextEncoder();
-    const stream = new ReadableStream({
-        async start(controller) {
-            try {
-                controller.enqueue(enc.encode('['));
-                let first = true;
-                const emit = (path) => {
-                    const entry = { path, srcFilePath: path, static: true };
-                    controller.enqueue(enc.encode((first ? '' : ',') + JSON.stringify(entry)));
-                    first = false;
-                };
-                for (const route of manifest.routes) {
-                    if (route.devOnly || route.noIndex) continue;
-                    let count = 0;
-                    for await (const instance of artifacts.listInstances(route)) {
-                        count++;
-                        emit(buildUrl(route.pattern, instance.params));
-                    }
-                    if (count === 0) {
-                        const hasDynamic = route.segments.some((s) => s.type !== 'static');
-                        if (!hasDynamic) emit(route.pattern === '/' ? '/' : route.pattern);
-                    }
-                }
-                controller.enqueue(enc.encode(']'));
-                controller.close();
-            } catch (e) {
-                controller.error(e);
-            }
-        },
-    });
-    return new Response(stream, { headers: { 'Content-Type': 'application/json' } });
+// Static routes come from the manifest, dynamic instances from one projected, TTL-cached listing
+// (DL #63), so new items appear within the list TTL. All pages are static (Jay resolves params itself).
+async function pagesJson(manifest) {
+    const paths = await listPagePaths(manifest, artifacts);
+    const entries = paths.map((path) => ({ path, srcFilePath: path, static: true }));
+    return new Response(JSON.stringify(entries), { headers: { 'Content-Type': 'application/json' } });
 }
 
 async function handler(request) {
@@ -439,7 +399,7 @@ async function handler(request) {
         const manifest = await artifacts.readManifest();
 
         // Wix reads this page inventory to build /sitemap.xml
-        if (url.pathname === '/_wix/pages.json') return streamPagesJson(manifest);
+        if (url.pathname === '/_wix/pages.json') return await pagesJson(manifest);
 
         const resolved = await resolveRequest(manifest, url.pathname, artifacts, renderer);
         if (resolved.kind === 'redirect') {
