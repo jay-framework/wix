@@ -62,8 +62,8 @@ author's `public/` copy, not at what the build produced.
    A: `.jay` `site.baseUrl`. No Wix lookup and no deploy-time host check. If a site's value is wrong, it gets
    fixed there: for jay-framework.dev, website PR #2 moves it from the apex domain to `www`.
 5. **Q: `sync-txt-files` hard-codes `subdomain: 'www'`. Should it come from `site.baseUrl`?**
-   A: _open — follows from Q4 for a `www.` host. Confirm how the TXT File Server maps an apex-domain site before
-   deriving it. Until then, keep `www`._
+   A: Yes, it follows from Q4. The subdomain is the leading label of the `site.baseUrl` host, which is `www` for
+   jay-framework.dev once website PR #2 merges. See Design for the edge cases.
 6. **Q: Who reports the platform items (the sitemap cache 404 and ora's findings on the Site Visitor Assistant
    MCP)?**
    A: Reported to Wix by the DL owner on 2026-12-07; the investigation runs in parallel. Out of scope here.
@@ -82,6 +82,16 @@ content unchanged.
 - If the frontend dir doesn't exist, log `Run build:production first` and sync nothing, the same as `deploy`.
 - The `public/` check is only for the log label. The synced content always comes from the frontend dir.
 - Update the command doc comment, which currently says it syncs `public/` files.
+- **Subdomain from `site.baseUrl` (Q5).** Read the config with `loadConfig(ctx.projectRoot)` from
+  `@jay-framework/jay-stack-cli`. It applies `JAY_SITE_BASE_URL`, so the sync sees the same `baseUrl` the build
+  used. `ConsoleContext` doesn't carry `site`. Resolution order:
+  1. an explicit `subdomain` input (kept as an override);
+  2. the leading label of `new URL(site.baseUrl).host` when the host has more than two labels:
+     `https://www.jay-framework.dev` → `www`;
+  3. otherwise `www`, today's default, with a warning naming the host. That covers no `baseUrl` and an apex
+     `baseUrl`, whose TXT File Server mapping isn't confirmed.
+
+  Log the subdomain in use: `Synced robots.txt (authored), llms.txt (generated) to subdomain www`.
 
 ```text
 ✅ public/llms.txt absent  → frontend/llms.txt (generated) → PUT as is
@@ -94,15 +104,18 @@ content unchanged.
 
 **Phase 1 — wix-deploy**
 
-1. `sync-txt-files.ts`: read from `ctx.build.frontend`, label each file authored/generated/none, and update the
-   doc comment and log text.
+1. `sync-txt-files.ts`: read from `ctx.build.frontend`, label each file authored/generated/none, derive the
+   subdomain from `site.baseUrl`, and update the doc comment and log text. Move `@jay-framework/jay-stack-cli`
+   from `devDependencies` to `peerDependencies`: it's the CLI that runs the command, so a project always has it.
 2. Tests in `test/sync-txt-files.test.ts`, with a stub `WixClientService` that records the PUT bodies.
    Fixtures go in `test/fixtures/sync-txt-files/<case>/` (`public/`, `frontend/`, `expected-requests.json`),
    compared with `toEqual`:
    - `generated/`: generated `llms.txt` + `robots.txt`, no `public/` → both PUT unchanged;
    - `authored/`: authored `robots.txt` + `ads.txt` (copied into `frontend/`) → PUT unchanged;
    - `none/`: no `ads.txt` anywhere → no PUT for it;
-   - `no-build/`: no frontend dir → nothing synced, clear message.
+   - `no-build/`: no frontend dir → nothing synced, clear message;
+   - subdomain cases (`test.each`): `https://www.example.com` → `www`; `https://shop.example.com` → `shop`;
+     `https://example.com` and no `baseUrl` → `www` + warning; an explicit `subdomain` input wins.
 
 **Phase 2 — website**: merge PR #2 (`www` baseUrl), delete `public/robots.txt` so the generated one (with a
 `Sitemap:` line) is served, upgrade `wix-deploy`, and redeploy.
