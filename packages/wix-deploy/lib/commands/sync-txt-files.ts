@@ -1,14 +1,18 @@
 /**
  * jay-stack run wix-deploy/sync-txt-files
  *
- * Syncs the project's public/robots.txt, public/ads.txt, and public/llms.txt
- * to Wix's TXT File Server. Wix Headless intercepts these paths and serves its
- * own versions, so the only way a project's custom content reaches visitors is
- * via these APIs.
+ * Syncs the project's robots.txt, ads.txt, and llms.txt to Wix's TXT File Server
+ * (DL #31, DL #61). Wix Headless intercepts these paths and serves its own
+ * versions, so the only way the project's files reach visitors is via these APIs.
  *
- * Override-only: files missing from public/ are left as Wix's default.
+ * Files are read from the build's frontend dir, where the production build has
+ * already merged public/ (authored files) with the files it generates. A file the
+ * project doesn't provide is left as Wix's default. Content is synced unchanged.
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
+import yaml from 'js-yaml';
 import { makeCliCommand, CONSOLE_CONTEXT } from '@jay-framework/fullstack-component';
 import type { ConsoleContext } from '@jay-framework/fullstack-component';
 import { WIX_CLIENT_SERVICE } from '@jay-framework/wix-server-client';
@@ -19,7 +23,7 @@ interface SyncTxtFilesInput {
 }
 
 interface TxtFile {
-    /** Filename in the project's public/ directory. */
+    /** Filename in the build's frontend dir (and in public/ when authored). */
     fileName: string;
     /** TXT File Server endpoint. */
     url: string;
@@ -45,11 +49,146 @@ const TXT_FILES: TxtFile[] = [
     },
 ];
 
+const DEFAULT_SUBDOMAIN = 'www';
+
+/** Where a synced file came from: the author's public/ copy, or the build's generator. */
+export type TxtFileSource = 'authored' | 'generated';
+
+export interface SyncedTxtFile {
+    fileName: string;
+    source: TxtFileSource;
+}
+
 export interface SyncTxtFilesResult {
     success: boolean;
-    synced: string[];
+    subdomain: string;
+    synced: SyncedTxtFile[];
+    /** Files the project doesn't provide — Wix's default stays. */
     skipped: string[];
     errors: string[];
+    warnings: string[];
+}
+
+export interface SyncTxtFilesOptions {
+    frontendDir: string;
+    publicDir: string;
+    subdomain: string;
+    fetchWithAuth: (url: string, init: RequestInit) => Promise<Response>;
+}
+
+export interface TxtSubdomain {
+    subdomain: string;
+    warning?: string;
+}
+
+/**
+ * `site.baseUrl` as the build sees it: `JAY_SITE_BASE_URL` wins over `.jay` (jay DL #240).
+ * Read directly — importing jay-stack-cli's `loadConfig` would run its CLI (DL #61).
+ */
+export function readSiteBaseUrl(
+    projectRoot: string,
+    env: NodeJS.ProcessEnv = process.env,
+): string | undefined {
+    const override = env.JAY_SITE_BASE_URL;
+    if (override?.trim()) return override;
+
+    const configPath = path.join(projectRoot, '.jay');
+    if (!fs.existsSync(configPath)) return undefined;
+
+    let config;
+    try {
+        config = yaml.load(fs.readFileSync(configPath, 'utf8'));
+    } catch {
+        return undefined;
+    }
+    if (typeof config !== 'object' || config === null || !('site' in config)) return undefined;
+    const site = config.site;
+    if (typeof site !== 'object' || site === null || !('baseUrl' in site)) return undefined;
+    return typeof site.baseUrl === 'string' ? site.baseUrl : undefined;
+}
+
+function hostOf(url: string): string | undefined {
+    try {
+        return new URL(url).hostname;
+    } catch {
+        return undefined;
+    }
+}
+
+/**
+ * TXT File Server subdomain (DL #61 Q5): an explicit input wins, else the leading label of the
+ * `site.baseUrl` host (`https://www.example.com` → `www`), else `www` with a warning.
+ */
+export function resolveTxtSubdomain(
+    inputSubdomain: string | undefined,
+    baseUrl: string | undefined,
+): TxtSubdomain {
+    if (inputSubdomain) return { subdomain: inputSubdomain };
+
+    const host = baseUrl ? hostOf(baseUrl) : undefined;
+    const labels = host?.split('.') ?? [];
+    if (labels.length > 2) return { subdomain: labels[0] };
+
+    const reason = !baseUrl
+        ? 'site.baseUrl is not set'
+        : !host
+          ? `site.baseUrl ${baseUrl} is not a valid URL`
+          : `site.baseUrl host ${host} has no subdomain`;
+    return {
+        subdomain: DEFAULT_SUBDOMAIN,
+        warning: `${reason}; syncing txt files to subdomain "${DEFAULT_SUBDOMAIN}"`,
+    };
+}
+
+export async function syncTxtFilesToWix(options: SyncTxtFilesOptions): Promise<SyncTxtFilesResult> {
+    const { frontendDir, publicDir, subdomain, fetchWithAuth } = options;
+    const result: SyncTxtFilesResult = {
+        success: true,
+        subdomain,
+        synced: [],
+        skipped: [],
+        errors: [],
+        warnings: [],
+    };
+
+    if (!fs.existsSync(frontendDir)) {
+        result.success = false;
+        result.errors.push(`Build output not found at ${frontendDir}. Run build:production first.`);
+        return result;
+    }
+
+    for (const file of TXT_FILES) {
+        const filePath = path.join(frontendDir, file.fileName);
+        if (!fs.existsSync(filePath)) {
+            result.skipped.push(file.fileName);
+            continue;
+        }
+
+        const source: TxtFileSource = fs.existsSync(path.join(publicDir, file.fileName))
+            ? 'authored'
+            : 'generated';
+        const content = fs.readFileSync(filePath, 'utf8');
+        const body = { [file.bodyKey]: { content, default: false, subdomain } };
+
+        try {
+            const response = await fetchWithAuth(file.url, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+            });
+            if (!response.ok) {
+                const text = await response.text();
+                result.errors.push(`${file.fileName}: HTTP ${response.status} ${text}`);
+                continue;
+            }
+            result.synced.push({ fileName: file.fileName, source });
+        } catch (err) {
+            result.errors.push(`${file.fileName}: ${err instanceof Error ? err.message : err}`);
+        }
+    }
+
+    result.success = result.errors.length === 0;
+    return result;
 }
 
 export const syncTxtFiles = makeCliCommand('sync-txt-files')
@@ -60,49 +199,33 @@ export const syncTxtFiles = makeCliCommand('sync-txt-files')
             wixClientService: WixClientService,
             ctx: ConsoleContext,
         ): Promise<SyncTxtFilesResult> => {
-            const fs = await import('node:fs');
-            const path = await import('node:path');
+            const { subdomain, warning } = resolveTxtSubdomain(
+                input.subdomain,
+                readSiteBaseUrl(ctx.projectRoot),
+            );
 
-            const subdomain = input.subdomain || 'www';
-            const publicDir = path.join(ctx.projectRoot, 'public');
-
-            const synced: string[] = [];
-            const skipped: string[] = [];
-            const errors: string[] = [];
-
-            for (const file of TXT_FILES) {
-                const filePath = path.join(publicDir, file.fileName);
-                if (!fs.existsSync(filePath)) {
-                    skipped.push(file.fileName);
-                    continue;
-                }
-
-                const content = fs.readFileSync(filePath, 'utf8');
-                const body = { [file.bodyKey]: { content, default: false, subdomain } };
-
-                try {
-                    const response = await wixClientService.fetchWithAuth(file.url, {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(body),
-                    });
-                    if (!response.ok) {
-                        const text = await response.text();
-                        errors.push(`${file.fileName}: HTTP ${response.status} ${text}`);
-                        continue;
-                    }
-                    synced.push(file.fileName);
-                } catch (err) {
-                    errors.push(`${file.fileName}: ${err instanceof Error ? err.message : err}`);
-                }
-            }
+            const result = await syncTxtFilesToWix({
+                frontendDir: ctx.build.frontend,
+                publicDir: ctx.publicFolder,
+                subdomain,
+                fetchWithAuth: (url, init) => wixClientService.fetchWithAuth(url, init),
+            });
+            if (warning) result.warnings.push(warning);
 
             const parts: string[] = [];
-            if (synced.length) parts.push(`Synced ${synced.join(', ')}`);
-            if (skipped.length) parts.push(`skipped ${skipped.join(', ')} (not in public/)`);
+            if (result.synced.length) {
+                const synced = result.synced.map((f) => `${f.fileName} (${f.source})`);
+                parts.push(`Synced ${synced.join(', ')} to subdomain ${subdomain}`);
+            }
+            if (result.skipped.length) {
+                parts.push(
+                    `skipped ${result.skipped.join(', ')} (not in build output, Wix default)`,
+                );
+            }
             ctx.log(parts.join('; ') || 'No txt files to sync');
-            for (const error of errors) ctx.warn(error);
+            for (const message of result.warnings) ctx.warn(message);
+            for (const error of result.errors) ctx.warn(error);
 
-            return { success: errors.length === 0, synced, skipped, errors };
+            return result;
         },
     );

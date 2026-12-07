@@ -1,6 +1,6 @@
 # Design Log #61 — wix-deploy: Serve the Project's Agent-Discovery Files
 
-**Status: [Design] — ready for review**. Source: ora scan of `jay-framework.dev` (deployed with `wix-deploy`),
+**Status: [Implemented] — Phase 1 (wix-deploy); Phase 2 (website) pending**. Source: ora scan of `jay-framework.dev` (deployed with `wix-deploy`),
 2026-12-07. Live state below was verified with `curl` the same day.
 Related: DL #31 (txt sync + `/_wix/pages.json`), jay DL #175 (sitemap), jay DL #214 (llms.txt/robots.txt
 generation), website PR #2 (www canonical host).
@@ -149,3 +149,42 @@ host. The link that fails today is the sitemap link in Wix's default file.
 - **No content changes in `wix-deploy`.** Adding Wix links or a `Sitemap:` line at deploy time would be
   convenient, but it would make the deployed file differ from the repo without anyone seeing it. Content quality
   is the framework's job (generator and validator).
+
+## Implementation Results (2026-12-07)
+
+**Phase 1 — done.** Changes are in `packages/wix-deploy`:
+
+- `lib/commands/sync-txt-files.ts`:
+  - `syncTxtFilesToWix` reads from the frontend dir, labels each file authored or generated, and returns
+    `synced: { fileName, source }[]` plus `subdomain` and `warnings`.
+  - `resolveTxtSubdomain` implements Q5.
+  - `readSiteBaseUrl` reads `.jay` `site.baseUrl` and applies `JAY_SITE_BASE_URL`.
+  - The command handler wires these together and logs, for example,
+    `Synced robots.txt (authored), llms.txt (generated) to subdomain www; skipped ads.txt (not in build output, Wix default)`.
+- `lib/commands/deploy.ts`: prints the sync's warnings. `prefixCtx` silences sub-command warnings.
+- `test/sync-txt-files.test.ts` + `test/fixtures/sync-txt-files/{generated,authored,site-config}/`.
+
+**Tests:** 22/22 pass in `wix-deploy` (12 new); `tsc` and `npm run build` (including `validate-plugin`) pass.
+
+**Dry run against the website build** (`jay-website` `main`, stub in place of Wix): robots.txt (authored,
+23 chars) and llms.txt (generated, 96 KB) were PUT to subdomain `www`, and ads.txt was skipped. The apex
+`baseUrl` on `main` produced the "no subdomain" warning, as designed. It goes away with website PR #2.
+
+### Deviations from the design
+
+1. **No `loadConfig` from `jay-stack-cli`.** Importing its entry runs the CLI (`program.parse(process.argv)` at
+   module top level). `readSiteBaseUrl` reads `.jay` with `js-yaml`, which is already a dependency, and applies
+   `JAY_SITE_BASE_URL` the same way the framework does (a non-blank value wins). `jay-stack-cli` stays a
+   devDependency. A side-effect-free config export in jay would let wix-deploy reuse the framework's loader;
+   that's a jay follow-up.
+2. **The core logic takes `fetchWithAuth` only.** `WixClientService` is the whole `@wix/sdk` client, which a test
+   can't stub without casts. The handler passes `(url, init) => wixClientService.fetchWithAuth(url, init)`.
+3. **Test cases consolidated.** The planned `none/` case is covered by the `skipped` lists of `generated/`
+   (no ads.txt) and `authored/` (no llms.txt). Added: HTTP failure reporting and `readSiteBaseUrl` (`.jay`,
+   override, blank override, no `.jay`).
+4. **An invalid `baseUrl` gets its own warning** (`… is not a valid URL`), separate from "not set".
+
+### To watch on the first real deploy
+
+- The generated `llms.txt` is 96 KB. The TXT File Server's size limit isn't documented. If the PUT is rejected,
+  the deploy log shows it as a non-fatal txt error.
