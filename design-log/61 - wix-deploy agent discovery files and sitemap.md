@@ -1,207 +1,138 @@
-# Design Log #61 — wix-deploy: Agent-Discovery Files, Sitemap, and the Platform MCP
+# Design Log #61 — wix-deploy: Serve the Project's Agent-Discovery Files
 
 **Status: [Design] — ready for review**. Source: ora scan of `jay-framework.dev` (deployed with `wix-deploy`),
-2026-12-07. Live findings below were verified with `curl` the same day.
+2026-12-07. Live state below was verified with `curl` the same day.
 Related: DL #31 (txt sync + `/_wix/pages.json`), jay DL #175 (sitemap), jay DL #214 (llms.txt/robots.txt
-generation), jay DL #257 (markdown representations), website PR #2 (www canonical host).
+generation), website PR #2 (www canonical host).
+
+## Goal
+
+For each agent-discovery file, visitors get **the project's file**: the one the author wrote in `public/`, or
+the one the build generated. They get **Wix's default only when the project provides none**.
 
 ## Background
 
-The production build writes the agent-discovery files into the build's **frontend dir** (`production-build`,
-end of `buildVersion`):
+The production build writes these files into the build's **frontend dir** (`production-build`, end of
+`buildVersion`):
 
 1. copies `<projectRoot>/public/` into `frontend/`;
 2. writes `frontend/sitemap.xml` when `site.baseUrl` is set;
 3. writes `frontend/robots.txt` **if absent**: `User-agent: *`, `Allow: /`, `Sitemap: <baseUrl>/sitemap.xml`;
 4. writes `frontend/llms.txt` **if absent** and `site.name` is set: a page index grouped by section.
 
-So `frontend/` already holds "the author's file if there is one, otherwise the generated one". A pending jay
-fix clears the build/version folder before each build, so the frontend dir has no stale files.
+So `frontend/` already holds what the project provides: authored files win, and generated files fill the gaps.
+A pending jay fix clears the build/version folder before each build, so the frontend dir has no stale files.
 
-Wix Headless intercepts these paths before they reach our BaaS handler:
+On Wix Headless, each file reaches visitors through a different path:
 
-| Path                                          | Served by           | What we control                                |
-| --------------------------------------------- | ------------------- | ---------------------------------------------- |
-| `/robots.txt`, `/llms.txt`, `/ads.txt`        | Wix TXT File Server | `sync-txt-files` PUTs content at deploy time   |
-| `/sitemap.xml` (index) → `/pages-sitemap.xml` | Wix sitemap service | built from our `GET /_wix/pages.json` (DL #31) |
+| Path                                                | Served by           | How the project's file gets there                      |
+| --------------------------------------------------- | ------------------- | ------------------------------------------------------ |
+| `/robots.txt`, `/llms.txt`, `/ads.txt`              | Wix TXT File Server | `sync-txt-files` PUTs the content at deploy time       |
+| `/sitemap.xml` → `/pages-sitemap.xml`               | Wix sitemap service | Wix builds it from our `GET /_wix/pages.json` (DL #31) |
+| other `public/` files (e.g. `/jay-logo-spider.svg`) | CDN                 | `deploy-baas` uploads the frontend dir ✅ 200 live     |
 
-The local `serve.mjs` serves files from the frontend dir before calling the entry handler, so locally
-`/sitemap.xml` returns Jay's file. That isn't how production works.
+`site.baseUrl` in `.jay` is the site's primary-domain config, and every absolute URL above is built from it.
 
-## Findings
+## Live State (2026-12-07)
 
-1. **Sitemap: works, but the plain URL serves a cached 404.** ⚠️ Wix platform issue, no code change on our side.
+| File          | Project provides               | Served today            | Meets the goal?                                                            |
+| ------------- | ------------------------------ | ----------------------- | -------------------------------------------------------------------------- |
+| `robots.txt`  | authored `public/robots.txt`   | the authored file       | ✅ synced, but its content has no `Sitemap:` line (website fix, below)     |
+| `llms.txt`    | generated (382 lines)          | **Wix's default**       | ❌ the sync reads only `public/`                                           |
+| `ads.txt`     | nothing                        | Wix's default (404)     | ✅                                                                         |
+| `sitemap.xml` | `/_wix/pages.json` (439 pages) | Wix's sitemap, 439 URLs | ✅ the plain URL serves a cached 404 to non-crawlers (reported to Wix, Q6) |
 
-   | Request to `https://www.jay-framework.dev` | Result                                                        |
-   | ------------------------------------------ | ------------------------------------------------------------- |
-   | `/_wix/pages.json`                         | 200, 439 entries                                              |
-   | `/pages-sitemap.xml`                       | 200, 439 URLs (`generatedBy="WIX"`), the same set             |
-   | `/sitemap.xml?x=1` (cache miss)            | 200, `sitemapindex` → `pages-sitemap.xml`                     |
-   | `/sitemap.xml`, Googlebot User-Agent       | 200                                                           |
-   | `/sitemap.xml`, curl/ora User-Agent        | **404**, Wix classic HTML error page, `varnish;desc=miss_hit` |
-
-   The 404 doesn't come from our handler (ours is `text/plain` and carries `x-wix-code-baas-*` headers). Wix's edge
-   cache holds a 404 for non-crawler User-Agents. Crawlers get the sitemap. Agents and scanners don't, so
-   `llms-txt-links-resolve` fails. Example request ID: `1796644797.909279761625492293`.
-
-2. **`robots.txt` has no `Sitemap:` line.** The live file is the website's own `public/robots.txt`
-   (`User-agent: *` / `Allow: /`), synced by the current command. Because an authored file exists, the build
-   never generates one. The result is worse than Wix's default, which had a `Sitemap:` directive and blocked a
-   few nuisance bots.
-
-3. **`llms.txt` is Wix's default, not Jay's.** `sync-txt-files` reads only `<projectRoot>/public/`, and the
-   website has no `public/llms.txt`. So Jay's generated page index (382 lines) never reaches Wix.
-
-4. **Host drift.** `site.baseUrl` is `https://jay-framework.dev`, but Wix serves `https://www.jay-framework.dev`,
-   so every absolute URL (sitemap, canonical, JSON-LD, ARD, llms.txt links) goes through a 301. Website PR #2
-   (open) moves `baseUrl` to `www`. Nothing stops the next site from drifting.
+The gap is `llms.txt`, and any other file that only the build generates: `sync-txt-files` looks at the
+author's `public/` copy, not at what the build produced.
 
 ## Questions and Answers
 
-1. **Q: Does Wix still read `/_wix/pages.json`?**
-   A: Yes. `pages-sitemap.xml` has exactly the 439 URLs `pages.json` lists. Keep it, and don't add a
-   `/sitemap.xml` route to the entry.
-2. **Q: Syncing Jay's `llms.txt` replaces Wix's default, which links the sitemap and the Site MCP endpoint
-   (`/_api/mcp`). Jay's file links neither. Do we keep them?**
-   A: Proposed: when the file is **generated** (no `public/llms.txt`), `wix-deploy` appends a short Wix
-   section (Issue A). An authored file is synced unchanged. Wix-specific content belongs in `wix-deploy`, not in
-   the framework generator.
-3. **Q: An authored `robots.txt` without a `Sitemap:` line. Fix it, or flag it?**
-   A: Flag it. `sync-txt-files` warns and never edits an authored file. The website deletes its
-   `public/robots.txt` and gets Jay's generated one (Issue B).
-4. **Q: Where does the site's primary domain come from (for the host-drift warning)?** `deployBaas` returns
-   only the BaaS `releaseUrl`.
-   A: _open — need the Wix API that returns the site's primary URL._
+1. **Q: Does Wix read `/_wix/pages.json`?**
+   A: Yes. `pages-sitemap.xml` has exactly the 439 URLs `pages.json` lists. Keep the route as it is.
+2. **Q: Wix's default `llms.txt` links the Site MCP endpoint (`/_api/mcp`) and the sitemap. Jay's generated
+   one links only pages. Should `wix-deploy` add those links?**
+   A: No. The project's file is served as built, and `wix-deploy` never edits it. A site that wants the MCP link
+   writes `public/llms.txt`, or the framework generator gains a way to add sections (a jay follow-up if needed).
+3. **Q: The website's authored `robots.txt` has no `Sitemap:` line. Should `wix-deploy` check it?**
+   A: No. Content checks belong in the framework's `seo-validator`, and the website fixes its file. The
+   validator is part of the cause: its `public/robots.txt not found` warning predates robots.txt generation
+   (jay DL #214), so it pushes authors to hand-write a file that then blocks the generated one. That's a jay
+   follow-up: check that an authored file has a `Sitemap:` line instead of asking for one to exist.
+4. **Q: Where does the site's primary domain come from?**
+   A: `.jay` `site.baseUrl`. No Wix lookup and no deploy-time host check. If a site's value is wrong, it gets
+   fixed there: for jay-framework.dev, website PR #2 moves it from the apex domain to `www`.
 5. **Q: `sync-txt-files` hard-codes `subdomain: 'www'`. Should it come from `site.baseUrl`?**
-   A: _open — depends on how the TXT File Server maps subdomains for apex-domain sites._
-6. **Q: Who reports the platform items (the sitemap cache 404 and the MCP findings) to Wix, and where is it tracked?**
-   A: _open — name an owner and link the ticket before closing this DL._
+   A: _open — follows from Q4 for a `www.` host. Confirm how the TXT File Server maps an apex-domain site before
+   deriving it. Until then, keep `www`._
+6. **Q: Who reports the platform items (the sitemap cache 404 and ora's findings on the Site Visitor Assistant
+   MCP)?**
+   A: Reported to Wix by the DL owner on 2026-12-07; the investigation runs in parallel. Out of scope here.
 
-## Issue A — Sync txt files from the build output
+## Design
 
-**Design.** `sync-txt-files` reads each file from `ctx.build.frontend` instead of `<projectRoot>/public/`.
-Because the build has already merged `public/` into it, the rules are:
+`sync-txt-files` reads each file from **`ctx.build.frontend`** instead of `<projectRoot>/public/`, and PUTs its
+content unchanged.
 
-| `public/<file>` | `frontend/<file>` | Synced content                                    |
-| --------------- | ----------------- | ------------------------------------------------- |
-| present         | copy of it        | the author's file, unchanged                      |
-| absent          | generated by Jay  | Jay's file (`llms.txt`: plus the Wix section, Q2) |
-| absent          | absent            | nothing, so Wix's default stays (e.g. `ads.txt`)  |
-
-The Wix section appended to a generated `llms.txt` (`<base>` = `site.baseUrl` without a trailing slash):
-
-```markdown
-## Sitemap
-
-- [Sitemap](<base>/sitemap.xml)
-
-## AI Agent Access
-
-This site runs on Wix and exposes a Model Context Protocol (MCP) endpoint for AI agents.
-
-- [Site MCP Endpoint](<base>/\_api/mcp)
-- [Wix Site MCP docs](https://dev.wix.com/docs/develop-websites/articles/get-started/about-the-wix-site-mcp)
-```
-
-Details:
+| `public/<file>` | `frontend/<file>`      | Synced                          | Logged as                     |
+| --------------- | ---------------------- | ------------------------------- | ----------------------------- |
+| present         | copy of it             | the authored file               | `robots.txt (authored)`       |
+| absent          | generated by the build | the generated file              | `llms.txt (generated)`        |
+| absent          | absent                 | nothing, so Wix's default stays | `ads.txt (none, Wix default)` |
 
 - If the frontend dir doesn't exist, log `Run build:production first` and sync nothing, the same as `deploy`.
-- Skip the append if `site.baseUrl` isn't set (the framework generator also needs it for absolute links).
-- Update the command doc comment and the skip message (`not in public/` → `not in build output`).
-- Per-file log: `llms.txt (generated + Wix section)`, `robots.txt (authored)`, and so on, so the deploy log shows
-  what replaced Wix's defaults.
-
-✅ / ❌
+- The `public/` check is only for the log label. The synced content always comes from the frontend dir.
+- Update the command doc comment, which currently says it syncs `public/` files.
 
 ```text
-✅ public/llms.txt absent  → frontend/llms.txt (generated) + Wix section → PUT
-✅ public/llms.txt present → frontend/llms.txt (author's copy)            → PUT unchanged
-❌ reading <projectRoot>/public/ only → generated files never reach Wix (today)
+✅ public/llms.txt absent  → frontend/llms.txt (generated) → PUT as is
+✅ public/llms.txt present → frontend/llms.txt (authored)  → PUT as is
+✅ neither                 → no PUT, Wix default stays
+❌ read <projectRoot>/public/ only → generated files never reach Wix (today)
 ```
-
-## Issue B — robots.txt without a `Sitemap:` directive
-
-**Design.**
-
-1. **`wix-deploy`:** when the synced `robots.txt` is authored (from `public/`), has no `Sitemap:` line, and
-   `site.baseUrl` is set, warn through the top-level `ctx.warn` (`prefixCtx` silences sub-command warnings):
-
-   ```text
-   [deploy] robots.txt (from public/) has no Sitemap: directive; crawlers won't find <base>/sitemap.xml.
-            Add "Sitemap: <base>/sitemap.xml" or delete public/robots.txt to use Jay's generated file.
-   ```
-
-   The file is synced unchanged. We never edit an authored file.
-
-2. **Website:** delete `public/robots.txt`. Its content is what Jay generates anyway, minus the `Sitemap:`
-   line. Issue A then syncs the generated file. This lands after website PR #2, so the `Sitemap:` URL uses the
-   `www` host.
-
-## Host-drift warning
-
-After a successful deploy, compare `new URL(site.baseUrl).host` with the site's primary domain (Q4) and warn
-on mismatch through the top-level `ctx.warn`. The warning is non-fatal. If the lookup fails, skip the check
-silently.
 
 ## Implementation Plan
 
-**Phase 1 — wix-deploy (one PR): Issues A and B**
+**Phase 1 — wix-deploy**
 
-1. `sync-txt-files.ts`: read from `ctx.build.frontend`; tell authored and generated files apart by checking
-   for `public/<file>`; append the Wix section to a generated `llms.txt`; add the robots `Sitemap:` check.
-   Return the check as a `warnings` array next to `errors`, so `deploy.ts` prints it with `ctx.warn`.
+1. `sync-txt-files.ts`: read from `ctx.build.frontend`, label each file authored/generated/none, and update the
+   doc comment and log text.
 2. Tests in `test/sync-txt-files.test.ts`, with a stub `WixClientService` that records the PUT bodies.
    Fixtures go in `test/fixtures/sync-txt-files/<case>/` (`public/`, `frontend/`, `expected-requests.json`),
    compared with `toEqual`:
-   - `generated/`: generated `llms.txt` + `robots.txt`, no `public/` → both synced, Wix section appended once;
-   - `authored/`: author `llms.txt`, `ads.txt`, and a `robots.txt` without `Sitemap:` → synced unchanged, one
-     warning;
-   - `no-base-url/`: generated `llms.txt`, no `site.baseUrl` → synced without the section;
+   - `generated/`: generated `llms.txt` + `robots.txt`, no `public/` → both PUT unchanged;
+   - `authored/`: authored `robots.txt` + `ads.txt` (copied into `frontend/`) → PUT unchanged;
+   - `none/`: no `ads.txt` anywhere → no PUT for it;
    - `no-build/`: no frontend dir → nothing synced, clear message.
 
-**Phase 2 — website:** merge PR #2 (`www` baseUrl), delete `public/robots.txt`, upgrade `wix-deploy`, redeploy.
+**Phase 2 — website**: merge PR #2 (`www` baseUrl), delete `public/robots.txt` so the generated one (with a
+`Sitemap:` line) is served, upgrade `wix-deploy`, and redeploy.
 
-**Phase 3 — host-drift warning** in `deploy.ts`, after Q4 is answered, with a unit test for the host comparison.
+**Follow-ups elsewhere**
 
-**Phase 4 — platform report (Q6), no code:** the sitemap cache 404 (Finding 1) and the MCP findings below.
+- jay `seo-validator`: replace the "robots.txt not found" warning with a check that an authored file has a
+  `Sitemap:` line (Q3).
+- Wix platform: the sitemap cache 404 and the MCP findings (Q6), already reported.
 
 ## Verification
 
 After Phase 2:
 
 ```bash
-curl -s https://www.jay-framework.dev/robots.txt              # User-agent / Allow / Sitemap: https://www.jay-framework.dev/sitemap.xml
-curl -s https://www.jay-framework.dev/llms.txt | head -5      # "# Jay Framework" — Jay's page index
-curl -s https://www.jay-framework.dev/llms.txt | tail -12     # Wix section: sitemap + /_api/mcp links
-curl -s -o /dev/null -w '%{http_code}\n' -A Googlebot/2.1 https://www.jay-framework.dev/sitemap.xml  # 200
+curl -s https://www.jay-framework.dev/robots.txt          # User-agent / Allow / Sitemap: https://www.jay-framework.dev/sitemap.xml
+curl -s https://www.jay-framework.dev/llms.txt | head -3  # "# Jay Framework" — the generated page index, not Wix's
+curl -s -o /dev/null -w '%{http_code}\n' https://www.jay-framework.dev/ads.txt   # 404 — none provided, Wix default
 ```
 
-Re-run the ora scan. The robots and llms.txt checks should pass. `llms-txt-links-resolve` keeps failing on
-`/sitemap.xml` until Wix fixes the cached 404 (Phase 4). Expect that failure, since the fix is outside this DL.
-
-## Platform findings to forward (the Wix "Site Visitor Assistant" MCP at `/_api/mcp`)
-
-The site has no MCP server of its own. ora scored the platform's server, and these items are Wix platform work,
-not ours. Counts are as ora reported them.
-
-| Check                  | Finding                                                                             |
-| ---------------------- | ----------------------------------------------------------------------------------- |
-| `mcp-tool-naming`      | mixed naming conventions across the 10 tools                                        |
-| `mcp-instructions`     | no `instructions` sent on initialize                                                |
-| `mcp-tool-annotations` | 3 of the 6 tools ora classified as read/write lack `readOnlyHint`/`destructiveHint` |
-| `mcp-error-handling`   | invalid tool call errors lack a structured code/message                             |
-| `mcp-output-schema`    | 0 of 10 tools declare an `outputSchema`                                             |
-| `registry-branding`    | `/.well-known/mcp/server-card.json` has no `icons[]`                                |
-| `mcp-registry-listed`  | not listed in the official MCP Registry or Smithery                                 |
+The deploy log lists each file with its label. Re-run the ora scan: the robots.txt and llms.txt checks pass.
+`llms-txt-links-resolve` should pass too, because the generated `llms.txt` links only site pages on the `www`
+host. The link that fails today is the sitemap link in Wix's default file.
 
 ## Trade-offs
 
-- **Jay's files replace Wix's defaults.** Wix's `llms.txt` listed every Site MCP tool. Ours lists the site's
-  pages and links the endpoint, but not the tool catalogue: agents get the tools from `tools/list`. Wix's
-  `robots.txt` blocked PetalBot, dotbot and AhrefsBot. Jay's generated file doesn't, and authors who want that
-  write `public/robots.txt`. Edits made in the Wix dashboard are overwritten on every deploy, because the repo
-  is the source of truth. This goes in the changelog.
-- **Augment generated files, never authored ones.** Appending the Wix section only to a generated `llms.txt`
-  keeps authors in full control of their file. The cost is that an author who wants the MCP link has to write it.
-- **Warn, don't fix, on robots.txt.** Adding a `Sitemap:` line to an author's file would be convenient, but it
-  would make the deployed file differ from the repo without anyone seeing it.
+- **The project's files replace Wix's defaults.** Wix's `llms.txt` advertised the Site MCP endpoint and its tool
+  catalogue, and Wix's `robots.txt` blocked PetalBot, dotbot and AhrefsBot. A project that wants either writes
+  its own `public/` file. Edits made in the Wix dashboard are overwritten on every deploy, because the repo is the
+  source of truth. This goes in the changelog.
+- **No content changes in `wix-deploy`.** Adding Wix links or a `Sitemap:` line at deploy time would be
+  convenient, but it would make the deployed file differ from the repo without anyone seeing it. Content quality
+  is the framework's job (generator and validator).
