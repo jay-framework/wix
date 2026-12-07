@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 /**
- * DL #61 — sync-txt-files serves the project's files.
+ * DL #62 — sync-txt-files serves the project's files.
  *
  * Files are read from the build's frontend dir, where the build has merged public/ (authored)
  * with what it generates. Content is synced unchanged; a file the project doesn't provide is

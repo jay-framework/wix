@@ -2,7 +2,7 @@
  * jay-stack run wix-deploy/sync-txt-files
  *
  * Syncs the project's robots.txt, ads.txt, and llms.txt to Wix's TXT File Server
- * (DL #31, DL #61). Wix Headless intercepts these paths and serves its own
+ * (DL #31, DL #62). Wix Headless intercepts these paths and serves its own
  * versions, so the only way the project's files reach visitors is via these APIs.
  *
  * Files are read from the build's frontend dir, where the production build has
@@ -83,7 +83,7 @@ export interface TxtSubdomain {
 
 /**
  * `site.baseUrl` as the build sees it: `JAY_SITE_BASE_URL` wins over `.jay` (jay DL #240).
- * Read directly — importing jay-stack-cli's `loadConfig` would run its CLI (DL #61).
+ * Read directly — importing jay-stack-cli's `loadConfig` would run its CLI (DL #62).
  */
 export function readSiteBaseUrl(
     projectRoot: string,
@@ -116,7 +116,7 @@ function hostOf(url: string): string | undefined {
 }
 
 /**
- * TXT File Server subdomain (DL #61 Q5): an explicit input wins, else the leading label of the
+ * TXT File Server subdomain (DL #62 Q5): an explicit input wins, else the leading label of the
  * `site.baseUrl` host (`https://www.example.com` → `www`), else `www` with a warning.
  */
 export function resolveTxtSubdomain(

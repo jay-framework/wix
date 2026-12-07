@@ -4,6 +4,18 @@
   "type": "module",
   "description": "Wix BaaS deployment adapter for Jay Framework — WixDataArtifactStore and entry builder",
   "license": "Apache-2.0",
+  "homepage": "https://jay-framework.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jay-framework/wix.git",
+    "directory": "packages/wix-deploy"
+  },
+  "bugs": "https://github.com/jay-framework/wix/issues",
+  "keywords": [
+    "jay",
+    "jay-stack",
+    "wix"
+  ],
   "main": "dist/index.js",
   "files": [
     "dist",

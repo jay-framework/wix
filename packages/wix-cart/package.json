@@ -4,6 +4,18 @@
   "type": "module",
   "description": "Wix Cart/Ecom shared package for Jay Framework",
   "license": "Apache-2.0",
+  "homepage": "https://jay-framework.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jay-framework/wix.git",
+    "directory": "packages/wix-cart"
+  },
+  "bugs": "https://github.com/jay-framework/wix/issues",
+  "keywords": [
+    "jay",
+    "jay-stack",
+    "wix"
+  ],
   "main": "dist/index.js",
   "files": [
     "dist",

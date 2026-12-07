@@ -1,4 +1,4 @@
-# Design Log #61 — wix-deploy: Serve the Project's Agent-Discovery Files
+# Design Log #62 — wix-deploy: Serve the Project's Agent-Discovery Files
 
 **Status: [Implemented] — Phase 1 (wix-deploy); Phase 2 (website) pending**. Source: ora scan of `jay-framework.dev` (deployed with `wix-deploy`),
 2026-12-07. Live state below was verified with `curl` the same day.
