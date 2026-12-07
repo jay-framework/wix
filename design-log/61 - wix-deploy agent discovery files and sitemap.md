@@ -16,7 +16,8 @@ Related: jay DL #214 (llms.txt/robots.txt generation), jay DL #257 (markdown rep
    the site.
 3. **Host mismatch**: `.jay` `site.baseUrl` is `https://jay-framework.dev`, but Wix serves
    `https://www.jay-framework.dev`, so every absolute URL (sitemap, canonical, JSON-LD, ARD) goes through a
-   redirect.
+   redirect. *Resolved on the website (2026-12-07): `baseUrl` is now `https://www.jay-framework.dev`.* The
+   deploy-time warning below still prevents the next site from drifting.
 
 ## Design
 
