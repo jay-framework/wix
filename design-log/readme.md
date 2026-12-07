@@ -68,6 +68,7 @@ Deferred follow-ups for wix-forms: `packages/wix-forms/BACKLOG.md`.
 | 58  | [E.164 Participant Phones for wix-bookings](./58%20-%20E.164%20participant%20phones%20for%20wix-bookings.md)                                                                               | [Implemented] (2026-11-16)                                                                                                                                             |
 | 59  | [Blur-Found Field Errors Announced through statusMessage](./59%20-%20blur-found%20field%20errors%20announced%20through%20statusMessage.md)                                                 | [Implemented] — VoiceOver re-listen passed 2026-11-17                                                                                                                  |
 | 60  | [Participant Form: Service Visibility and Errors](./60%20-%20participant%20form%20service%20visibility%20and%20errors.md) (getParticipantForm, createBooking, listSlots)                   | [Implemented] (live QA passed 2026-12-02 (L1–L7))                                                                                                                      |
+| 61  | [npm Package Metadata](./61%20-%20npm%20package%20metadata.md) (mirrors Jay DL #258)                                                                                                       | [Implemented] (2026-12-07)                                                                                                                                             |
 
 ## Packages Covered
 
