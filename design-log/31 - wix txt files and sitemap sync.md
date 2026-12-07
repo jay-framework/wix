@@ -342,3 +342,9 @@ After a real deploy, Wix consumed `/_wix/pages.json` and generated a proper site
 ```
 
 Wix wraps our page inventory in its own sitemap index + `pages-sitemap.xml`, adds `<lastmod>`, and serves it at `/sitemap.xml` — exactly the desired outcome. All criteria met.
+
+## Follow-up (2026-12-07)
+
+The sitemap assumption above is wrong. Wix Headless intercepts `/sitemap.xml` and its sitemap service fetches
+the app's own `/sitemap.xml`; it does not build the sitemap from `/_wix/pages.json`. The txt sync also misses
+Jay-generated files because it reads only `public/`. Both are addressed in DL #61.
