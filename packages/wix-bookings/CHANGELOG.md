@@ -43,6 +43,10 @@
   time slot could not be booked. Please choose another time and try again.") instead of the raw
   `Wix API 428: …` text, and logs `[wix-bookings] Wix rejected Create Booking` with the Wix
   `status` and error code only (no visitor data).
+- **A paid booking no longer fails with 500 after Wix created it** (DL #65). When Wix refuses the
+  checkout redirect session (seen live: an intermittent 403 with an empty message), `createBooking`
+  now returns the cart's checkout URL instead of `INTERNAL_ERROR`, and logs one line:
+  `[wix-bookings] Checkout redirect session failed (Wix API 403: /headless/v1/redirect-session); using the cart's checkout URL instead.`
 - **A participant phone field made through the Form Schemas API was unsupported.** A
   `TEXT_INPUT` field with format `PHONE` is now a `PHONE` participant field (phone checks, E.164,
   config `defaultPhoneCountry`), so a required one no longer disables booking with

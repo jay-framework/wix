@@ -88,6 +88,9 @@ async function projectionOptionsFor(
     };
 }
 
+/** 400 is what every site (API key) call gets ("not a headless OAuth app"); 404 was always silent. */
+const EXPECTED_REDIRECT_SESSION_STATUSES = new Set([400, 404]);
+
 async function resolvePaidCheckoutRedirectUrl(
     wixClient: WixClient,
     cartId: string,
@@ -100,8 +103,13 @@ async function resolvePaidCheckoutRedirectUrl(
             return redirectUrl;
         }
     } catch (error) {
-        if (!(error instanceof WixApiError) || (error.status !== 400 && error.status !== 404)) {
-            throw error;
+        // The booking and cart already exist: a Wix error falls back to the cart's checkout URL,
+        // silently for 400/404, with a warning otherwise; a visitor retry would book twice (DL #65).
+        if (!(error instanceof WixApiError)) throw error;
+        if (!EXPECTED_REDIRECT_SESSION_STATUSES.has(error.status)) {
+            console.warn(
+                `[wix-bookings] Checkout redirect session failed (${error.message}); using the cart's checkout URL instead.`,
+            );
         }
     }
 
