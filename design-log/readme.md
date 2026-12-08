@@ -72,6 +72,7 @@ Deferred follow-ups for wix-forms: `packages/wix-forms/BACKLOG.md`.
 | 62  | [wix-deploy: Serve the Project's Agent-Discovery Files](./62%20-%20wix-deploy%20agent%20discovery%20files%20and%20sitemap.md) (sync-txt-files: robots.txt, llms.txt, ads.txt)              | [Implemented] — Phase 1 (wix-deploy); website pending                                                                                                                  |
 | 63  | [/\_wix/pages.json from One Projected Listing](./63%20-%20wix%20pages.json%20single%20projected%20listing.md) (wix-deploy artifact store, BaaS entry)                                      | [Implemented] (2026-12-07)                                                                                                                                             |
 | 64  | [createBooking: Wix Rejections as a Typed ActionError](./64%20-%20createBooking%20Wix%20rejections%20as%20a%20typed%20ActionError.md) (BOOKING_REJECTED 422, server log)                   | [Implemented] (2026-12-08)                                                                                                                                             |
+| 65  | [Checkout Redirect Fallback After a Created Booking](./65%20-%20checkout%20redirect%20fallback%20after%20a%20created%20booking.md) (createBooking, redirect session 403)                   | [Implemented] (live QA passed 2026-12-08)                                                                                                                              |
 
 ## Packages Covered
 
