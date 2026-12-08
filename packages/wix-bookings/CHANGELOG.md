@@ -23,6 +23,11 @@
   `wixForm` phone rules in the browser and in `createBooking`; a local number uses the Phone
   field's default country, else `defaultPhoneCountry`; with neither it is refused with "Please
   include the country code, starting with +.".
+- **`listSlots` uses the service's own type** (DL #66): the slot API (appointment availability or
+  class events) now follows the service `listSlots` already looks up, so one Query Services call
+  answers both visibility and type. `serviceType` in the `listSlots` input is optional, deprecated
+  and ignored; callers that sent the right type get the same slots and errors as before, a wrong
+  or missing type no longer yields empty slots. `booking-flow` no longer sends it.
 
 ### Features
 

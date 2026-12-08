@@ -13,7 +13,8 @@ export interface WixBookingsService {
     listServices(): Promise<BookingServiceView[]>;
     listSlots(input: {
         serviceId: string;
-        serviceType: BookingServiceType;
+        /** Ignored: the service's own type picks the slot API (DL #66). Kept for existing callers. */
+        serviceType?: BookingServiceType;
         timezone?: string;
         windowDays?: number;
     }): Promise<BookingSlotView[]>;
