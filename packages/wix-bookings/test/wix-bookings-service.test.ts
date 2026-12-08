@@ -296,6 +296,68 @@ describe('WixBookingsService.listSlots', () => {
     });
 });
 
+/**
+ * Bug: listSlots picked the slot API from the caller's serviceType although it had just looked the
+ * service up, so a caller with a wrong or missing type silently got no slots. Found in: DL #60
+ * Follow-ups, DL #66. Expected: the looked-up service's own type picks the API, with one lookup.
+ * Actual (before DL #66): the caller's serviceType picks it.
+ */
+describe("listSlots dispatches on the looked-up service's type (DL #66)", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(wixFetch).mockReset();
+        mockListAvailabilityTimeSlots.mockResolvedValue([]);
+        vi.mocked(listEventTimeSlots).mockResolvedValue([]);
+    });
+
+    function listSlotsFor(serviceType?: 'APPOINTMENT' | 'CLASS') {
+        return provideWixBookingsService(mockClient, config).listSlots({
+            serviceId: SERVICE_ID,
+            serviceType,
+        });
+    }
+
+    it('uses availability slots for an appointment service even when the caller says CLASS', async () => {
+        mockGetListedServiceById.mockResolvedValueOnce({ _id: SERVICE_ID });
+
+        await listSlotsFor('CLASS');
+
+        expect(mockListAvailabilityTimeSlots).toHaveBeenCalledTimes(1);
+        expect(listEventTimeSlots).not.toHaveBeenCalled();
+    });
+
+    it('uses event slots for a class service even when the caller says APPOINTMENT', async () => {
+        mockGetListedServiceById.mockResolvedValueOnce({ _id: SERVICE_ID, type: 'CLASS' });
+
+        await listSlotsFor('APPOINTMENT');
+
+        expect(vi.mocked(listEventTimeSlots).mock.calls[0]![1].serviceIds).toEqual([SERVICE_ID]);
+        expect(mockListAvailabilityTimeSlots).not.toHaveBeenCalled();
+    });
+
+    it('uses the service type when the caller sends no serviceType', async () => {
+        mockGetListedServiceById.mockResolvedValueOnce({ _id: SERVICE_ID });
+
+        await listSlotsFor(undefined);
+
+        expect(mockListAvailabilityTimeSlots).toHaveBeenCalledTimes(1);
+        expect(listEventTimeSlots).not.toHaveBeenCalled();
+    });
+
+    it('makes exactly one Query Services call per listSlots call', async () => {
+        await useActualLookup();
+        vi.mocked(wixFetch).mockResolvedValueOnce({
+            services: [{ _id: SERVICE_ID, type: 'CLASS' }],
+        });
+
+        await listSlotsFor(undefined);
+
+        expect(vi.mocked(wixFetch)).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(wixFetch).mock.calls[0]![1]).toBe('/bookings/v2/services/query');
+        expect(listEventTimeSlots).toHaveBeenCalledTimes(1);
+    });
+});
+
 async function useActualLookup() {
     const actual = await vi.importActual<typeof import('../lib/wix-apis/query-services.js')>(
         '../lib/wix-apis/query-services.js',
@@ -363,7 +425,9 @@ describe('listSlots service visibility and id checks (DL #60)', () => {
     });
 
     it('queries availability with the canonical id (lowercase, trimmed)', async () => {
-        mockGetListedServiceById.mockResolvedValue({ _id: SERVICE_ID });
+        mockGetListedServiceById
+            .mockResolvedValueOnce({ _id: SERVICE_ID })
+            .mockResolvedValueOnce({ _id: SERVICE_ID, type: 'CLASS' });
         mockListAvailabilityTimeSlots.mockResolvedValueOnce([]);
         vi.mocked(listEventTimeSlots).mockResolvedValueOnce([]);
         const service = provideWixBookingsService(mockClient, config);

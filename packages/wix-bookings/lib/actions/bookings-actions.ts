@@ -18,7 +18,8 @@ export const listSlots = makeJayQuery('wixBookings.listSlots')
         async (
             input: {
                 serviceId: string;
-                serviceType: 'APPOINTMENT' | 'CLASS';
+                /** Ignored: the service's own type picks the slot API (DL #66). Kept for existing callers. */
+                serviceType?: 'APPOINTMENT' | 'CLASS';
                 timezone?: string;
                 windowDays?: number;
             },
