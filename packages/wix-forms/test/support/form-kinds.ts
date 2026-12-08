@@ -1,8 +1,7 @@
-/** Loads the live Get Form / Get Form Summary captures in `fixtures/form-kinds/` (DL #51 Phase 0). */
+/** Loads the live Get Form captures in `fixtures/form-kinds/` (DL #51 Phase 0). */
 
 import { readFileSync } from 'node:fs';
 import type { GetFormResponse, RawForm, RawFormField } from '../../lib/wix-apis/get-form.js';
-import type { GetFormSummaryResponse } from '../../lib/wix-apis/get-form-summary.js';
 
 export type GetFormFixture =
     | 'booking-form'
@@ -20,10 +19,6 @@ export function rawFormFixture(name: GetFormFixture): RawForm {
     const { form } = readFixture<GetFormResponse>(name);
     if (!form) throw new Error(`fixture ${name} has no form`);
     return form;
-}
-
-export function formSummaryFixture(): GetFormSummaryResponse {
-    return readFixture<GetFormSummaryResponse>('booking-form-summary');
 }
 
 /** The `formFields[]` entry with this target (or, for an untargeted field, this identifier). */

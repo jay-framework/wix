@@ -124,3 +124,7 @@ Release note: `wix-forms`, `wix-server-client`, `wix-bookings` 0.26.0 were publi
 Still pending: Safari; the independent security re-check sign-off.
 
 **Correction (QA re-check 2026-11-10):** check 2 above did not test what it claims. `getFormSummary` was never called: wix-bookings read `form._id` while Wix returns `form.id`, so the First/Last/Email fields were the plugin's built-in defaults. The QA site's services all use the default form (all-zero id), which the plugin now treats as "no form" (DL #49, Correction). Check 2 stays **open** until a service with a custom participant form is booked end to end.
+
+### Follow-up (DL #67, 2026-12-08)
+
+Residual risk 3 is retired: the public `wixForms.getFormSummary` query and the Summary helpers are removed (DL #67). wix-bookings reads its participant form with `wixBookings.getParticipantForm` (DL #51, #60).

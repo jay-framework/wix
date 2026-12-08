@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../lib/actions/forms-actions.js', () => ({
     submitForm: vi.fn(async () => ({ success: true })),
-    getFormSummary: vi.fn(),
 }));
 vi.mock('@jay-framework/wix-server-client/client', () => ({
     ensureSessionFresh: vi.fn(async () => undefined),

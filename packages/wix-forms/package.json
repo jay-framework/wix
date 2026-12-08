@@ -2,7 +2,7 @@
   "name": "@jay-framework/wix-forms",
   "version": "0.26.8",
   "type": "module",
-  "description": "Wix Forms package for Jay Framework — dynamic form schemas, form rendering, and getFormSummary for cross-plugin use",
+  "description": "Wix Forms package for Jay Framework — dynamic form schemas, form rendering, and the form schema service for cross-plugin use",
   "license": "Apache-2.0",
   "homepage": "https://jay-framework.dev",
   "repository": {
@@ -36,7 +36,6 @@
       "default": "./dist/tools.js"
     },
     "./plugin.yaml": "./plugin.yaml",
-    "./get-form-summary.jay-action": "./dist/actions/get-form-summary.jay-action",
     "./submit-form.jay-action": "./dist/actions/submit-form.jay-action"
   },
   "scripts": {

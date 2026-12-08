@@ -74,6 +74,7 @@ Deferred follow-ups for wix-forms: `packages/wix-forms/BACKLOG.md`.
 | 64  | [createBooking: Wix Rejections as a Typed ActionError](./64%20-%20createBooking%20Wix%20rejections%20as%20a%20typed%20ActionError.md) (BOOKING_REJECTED 422, server log)                   | [Implemented] (2026-12-08)                                                                                                                                             |
 | 65  | [Checkout Redirect Fallback After a Created Booking](./65%20-%20checkout%20redirect%20fallback%20after%20a%20created%20booking.md) (createBooking, redirect session 403)                   | [Implemented] (live QA passed 2026-12-08)                                                                                                                              |
 | 66  | [listSlots Uses the Looked-up Service Type](./66%20-%20listSlots%20uses%20the%20looked-up%20service%20type.md) (wix-bookings)                                                              | [Implemented] (live QA passed 2026-12-08)                                                                                                                              |
+| 67  | [Remove the Deprecated getFormSummary from wix-forms](./67%20-%20remove%20deprecated%20getFormSummary%20from%20wix-forms.md) (breaking; retires DL #47 risk 3)                             | [Implemented] (2026-12-08)                                                                                                                                             |
 
 ## Packages Covered
 
