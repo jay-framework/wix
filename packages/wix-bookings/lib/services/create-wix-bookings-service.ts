@@ -53,6 +53,7 @@ import {
 } from '../utils/participant-form.js';
 import { ActionError } from '@jay-framework/fullstack-component';
 import {
+    BOOKING_REJECTED_MESSAGE,
     describeUnsupportedForm,
     FORM_UNAVAILABLE_MESSAGE,
     SERVICE_NOT_FOUND_MESSAGE,
@@ -321,7 +322,7 @@ async function bookAndCheckout(
     } catch (error) {
         const invalid = checked ? invalidFromFormViolations(error, input, checked) : undefined;
         if (invalid) return invalid;
-        throw error;
+        throw bookingRejectionFrom(error) ?? error;
     }
 
     const bookingId = bookingData.booking.id;
@@ -376,6 +377,45 @@ function invalidFromFormViolations(
             : {}),
         ...(Object.keys(mapped.factsCountry).length ? { factsCountry: mapped.factsCountry } : {}),
     };
+}
+
+/** Statuses that are not the visitor's booking being refused: setup faults and rate limiting. */
+const NOT_A_BOOKING_REJECTION = new Set([401, 403, 429]);
+
+/**
+ * A Wix 4xx refusal of Create Booking (e.g. 428 for a slot of another service, DL #64) as a 422
+ * BOOKING_REJECTED with fixed visitor text, logged with the Wix status and code only (no PII).
+ * A 400 with located form violations is a field error, never this (the browser path has no
+ * `checked`, so it reaches here unclaimed).
+ */
+function bookingRejectionFrom(error: unknown): ActionError | undefined {
+    if (!isBookingRejection(error)) return undefined;
+    logBookingRejection(error);
+    return new ActionError('BOOKING_REJECTED', BOOKING_REJECTED_MESSAGE);
+}
+
+function isBookingRejection(error: unknown): error is WixApiError {
+    if (!(error instanceof WixApiError)) return false;
+    const { status, responseBody } = error;
+    if (status < 400 || status >= 500 || NOT_A_BOOKING_REJECTION.has(status)) return false;
+    return status !== 400 || parseBookingFormViolations(responseBody).length === 0;
+}
+
+/** Wix messages can echo submitted values, so only the status and Wix's error code are logged. */
+function logBookingRejection(error: WixApiError): void {
+    console.error('[wix-bookings] Wix rejected Create Booking', {
+        status: error.status,
+        wixCode: wixApplicationErrorCode(error.responseBody),
+    });
+}
+
+function wixApplicationErrorCode(responseBody: string): string | undefined {
+    try {
+        const code = JSON.parse(responseBody)?.details?.applicationError?.code;
+        return typeof code === 'string' ? code : undefined;
+    } catch {
+        return undefined;
+    }
 }
 
 /** Each distinct message once per service instance: a cached form is projected on every request. */
