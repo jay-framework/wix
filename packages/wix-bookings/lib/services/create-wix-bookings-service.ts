@@ -26,6 +26,7 @@ import {
     mapAppointmentSlot,
     mapClassSlot,
     mapService,
+    serviceTypeOf,
     paymentPreferenceFromService,
 } from '../utils/format.js';
 import { createBookingRecord } from '../wix-apis/create-booking.js';
@@ -186,10 +187,11 @@ export function createWixBookingsService(
                 .map((item) => mapService(item as Parameters<typeof mapService>[0]));
         },
 
-        async listSlots({ serviceId: rawServiceId, serviceType, timezone, windowDays }) {
+        async listSlots({ serviceId: rawServiceId, timezone, windowDays }) {
             const serviceId = requireServiceId(rawServiceId);
             // Sequential on purpose: no availability call for a service the site does not list (DL #60 Q7).
-            await requireListedService(serviceId);
+            // The looked-up service, not the caller, decides which slot API answers (DL #66).
+            const service = await requireListedService(serviceId);
             const now = new Date();
             const tz = timezone ?? 'UTC';
             const from = localDateStrInTimeZone(now, tz);
@@ -198,7 +200,7 @@ export function createWixBookingsService(
             const toStr = localDateStrInTimeZone(to, tz);
             const slotQueryOptions = { maxSlots: MAX_SLOTS_PER_QUERY };
 
-            if (serviceType === 'APPOINTMENT') {
+            if (serviceTypeOf(service) === 'APPOINTMENT') {
                 const timeSlots = await listAvailabilityTimeSlots(
                     wixClient,
                     {
