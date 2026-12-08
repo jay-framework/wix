@@ -14,8 +14,6 @@ services:
     description: Server-side Wix Forms schema and submission APIs
 
 actions:
-  - name: getFormSummary
-    action: get-form-summary.jay-action
   - name: submitForm
     action: submit-form.jay-action
 

@@ -54,16 +54,6 @@ export interface FormFieldView {
     address?: AddressFieldSpec;
 }
 
-/** @deprecated Since DL #51: the Summary API has no `required`; see `getRawForm`. */
-export interface FormFieldSummaryView {
-    target: string;
-    label: string;
-    type: 'STRING' | 'EMAIL' | 'PHONE' | 'NUMBER' | 'URL';
-    required: boolean;
-    /** PHONE fields only (DL #58): config `defaultPhoneCountry`; the Form Summary API has no field country. */
-    phone?: PhoneRules;
-}
-
 export interface FormFieldErrorView {
     target: string;
     errorMessage: string;
@@ -73,10 +63,9 @@ export interface FormFieldErrorView {
 export interface UnsupportedFieldView {
     target: string;
     label: string;
-    /** `wixKindOf(key)`, or the Summary API's type. */
+    /** `wixKindOf(key)`. */
     wixKind: string;
-    /** `'unknown'` only from the deprecated Summary path, which never blocks (DL #51 Q13). */
-    required: boolean | 'unknown';
+    required: boolean;
 }
 
 /** A projection that keeps every input field: rendered (`fields`) or listed (`unsupportedFields`). */

@@ -3,7 +3,7 @@
  */
 export { init } from './init.js';
 export { wixForm } from './components/wix-form.js';
-export { getFormSummary, submitForm } from './actions/forms-actions.js';
+export { submitForm } from './actions/forms-actions.js';
 export {
     checkFormField,
     projectFormFields,
@@ -11,9 +11,8 @@ export {
     inLayoutOrder,
     phoneRulesOf,
     validateFormField,
-    validateFormSummaryField,
 } from './utils/project-form-fields.js';
-export { toPostedSummaryValues, toPostedValues } from './components/submission-values.js';
+export { toPostedValues } from './components/submission-values.js';
 export { FieldRule, type FieldCheckResult } from './components/field-rule.js';
 export {
     WIX_FORMS_CONTEXT,
@@ -93,7 +92,6 @@ export type { RawForm, RawFormField } from './wix-apis/get-form.js';
 export type {
     FieldValue,
     FormFieldView,
-    FormFieldSummaryView,
     PhoneRules,
     FormFieldErrorView,
     FormFieldOptionView,
