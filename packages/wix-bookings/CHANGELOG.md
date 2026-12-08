@@ -32,6 +32,12 @@
 
 ### Fixes
 
+- **A booking Wix refuses is a typed 422, not a 500** (DL #64). When Wix Create Booking answers
+  with a 4xx other than 401, 403 or 429 (seen: 428 for a slot of another service), and the reply
+  carries no form-field violations, `createBooking` throws `ActionError` `BOOKING_REJECTED` ("This
+  time slot could not be booked. Please choose another time and try again.") instead of the raw
+  `Wix API 428: …` text, and logs `[wix-bookings] Wix rejected Create Booking` with the Wix
+  `status` and error code only (no visitor data).
 - **A participant phone field made through the Form Schemas API was unsupported.** A
   `TEXT_INPUT` field with format `PHONE` is now a `PHONE` participant field (phone checks, E.164,
   config `defaultPhoneCountry`), so a required one no longer disables booking with
