@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { SERVICE_ID } from './support/service-ids.js';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@jay-framework/stack-server-runtime', () => ({
     registerService: vi.fn(),
@@ -47,10 +47,11 @@ import { createBookingCart } from '../lib/wix-apis/create-booking-cart.js';
 import { calculateBookingCart } from '../lib/wix-apis/calculate-cart.js';
 import { placeBookingOrder } from '../lib/wix-apis/place-order.js';
 import { createBookingRedirectSession } from '../lib/wix-apis/create-redirect-session.js';
+import { getBookingCheckoutUrl } from '../lib/wix-apis/get-checkout-url.js';
 import { getListedServiceById } from '../lib/wix-apis/query-services.js';
 import { listAvailabilityTimeSlots } from '../lib/wix-apis/list-availability-slots.js';
 import { listEventTimeSlots } from '../lib/wix-apis/list-event-time-slots.js';
-import { wixFetch } from '@jay-framework/wix-server-client/client';
+import { WixApiError, wixFetch } from '@jay-framework/wix-server-client/client';
 import { ActionError } from '@jay-framework/fullstack-component';
 import { listSlots } from '../lib/actions/bookings-actions.js';
 import { provideWixBookingsService } from '../lib/services/wix-bookings-service.js';
@@ -69,6 +70,7 @@ const mockCreateBookingCart = vi.mocked(createBookingCart);
 const mockCalculateBookingCart = vi.mocked(calculateBookingCart);
 const mockPlaceBookingOrder = vi.mocked(placeBookingOrder);
 const mockCreateBookingRedirectSession = vi.mocked(createBookingRedirectSession);
+const mockGetBookingCheckoutUrl = vi.mocked(getBookingCheckoutUrl);
 const mockGetListedServiceById = vi.mocked(getListedServiceById);
 const mockListAvailabilityTimeSlots = vi.mocked(listAvailabilityTimeSlots);
 
@@ -165,6 +167,97 @@ describe('WixBookingsService.createBooking', () => {
             'http://localhost:3000/book',
         );
         expect(mockPlaceBookingOrder).not.toHaveBeenCalled();
+    });
+
+    describe('paid checkout redirect fallback', () => {
+        const REDIRECT_SESSION_PATH = '/headless/v1/redirect-session';
+        const CHECKOUT_URL = 'https://site.example/checkout?checkoutId=cart-1';
+        let warnSpy: ReturnType<typeof vi.spyOn>;
+
+        beforeEach(() => {
+            warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            mockCalculateBookingCart.mockResolvedValue({
+                summary: { priceSummary: { total: { amount: '120' } } },
+            });
+            mockGetBookingCheckoutUrl.mockResolvedValue({ checkoutUrl: CHECKOUT_URL });
+        });
+
+        afterEach(() => {
+            warnSpy.mockRestore();
+        });
+
+        /**
+         * Bug: a paid booking failed with 500 after Wix had created it (DL #65; DL #60 finding (b)).
+         * Found in: DL #65 Background — Wix intermittently answers the redirect session with 403.
+         * Expected: the cart's checkout URL (`redirect`), plus one server warning.
+         * Actual: the 403 WixApiError is rethrown → INTERNAL_ERROR 500, booking already exists.
+         */
+        it('falls back to the checkout URL when the redirect session is refused with 403', async () => {
+            mockCreateBookingRedirectSession.mockRejectedValue(
+                new WixApiError(403, REDIRECT_SESSION_PATH, '{"message":""}'),
+            );
+
+            await expect(
+                provideWixBookingsService(mockClient, config).createBooking(
+                    bookingInput,
+                    emailOnlyForms(),
+                ),
+            ).resolves.toEqual({ outcome: 'redirect', redirectUrl: CHECKOUT_URL });
+            expect(mockCreateBookingRedirectSession).toHaveBeenCalledTimes(1);
+            expect(mockGetBookingCheckoutUrl).toHaveBeenCalledWith(mockClient, 'cart-1');
+            expect(warnSpy).toHaveBeenCalledTimes(1);
+            expect(String(warnSpy.mock.calls[0][0])).toContain(
+                'Wix API 403: /headless/v1/redirect-session',
+            );
+        });
+
+        /** Bug (DL #65): any other Wix refusal of the redirect session also failed a created booking. */
+        it.each([429, 503])(
+            'falls back to the checkout URL when the redirect session answers %i',
+            async (status) => {
+                mockCreateBookingRedirectSession.mockRejectedValue(
+                    new WixApiError(status, REDIRECT_SESSION_PATH, ''),
+                );
+
+                await expect(
+                    provideWixBookingsService(mockClient, config).createBooking(
+                        bookingInput,
+                        emailOnlyForms(),
+                    ),
+                ).resolves.toEqual({ outcome: 'redirect', redirectUrl: CHECKOUT_URL });
+                expect(warnSpy).toHaveBeenCalledTimes(1);
+            },
+        );
+
+        it.each([400, 404])(
+            'falls back silently on %i (400 is what every site-auth call gets)',
+            async (status) => {
+                mockCreateBookingRedirectSession.mockRejectedValue(
+                    new WixApiError(status, REDIRECT_SESSION_PATH, '{"message":"client Id ..."}'),
+                );
+
+                await expect(
+                    provideWixBookingsService(mockClient, config).createBooking(
+                        bookingInput,
+                        emailOnlyForms(),
+                    ),
+                ).resolves.toEqual({ outcome: 'redirect', redirectUrl: CHECKOUT_URL });
+                expect(warnSpy).not.toHaveBeenCalled();
+            },
+        );
+
+        it('still throws a non-Wix error from the redirect session', async () => {
+            const networkError = new TypeError('fetch failed');
+            mockCreateBookingRedirectSession.mockRejectedValue(networkError);
+
+            await expect(
+                provideWixBookingsService(mockClient, config).createBooking(
+                    bookingInput,
+                    emailOnlyForms(),
+                ),
+            ).rejects.toBe(networkError);
+            expect(mockGetBookingCheckoutUrl).not.toHaveBeenCalled();
+        });
     });
 });
 
