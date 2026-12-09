@@ -41,7 +41,7 @@
   },
   "devDependencies": {
     "@inquirer/prompts": "^8.5.2",
-    "@jay-framework/jay-stack-cli": "^0.26.8",
+    "@jay-framework/jay-stack-cli": "^0.26.9",
     "commander": "^14.0.0",
     "esbuild": "^0.20.0",
     "prettier": "^3.2.4",

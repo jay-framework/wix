@@ -26,10 +26,37 @@ interface RouteManifest {
         isPlugin: boolean;
         actionNames: string[];
     }>;
-    routes: any[];
+    routes: Array<{
+        serverElementPath?: string;
+        serverModule?: string;
+        markdownElementPath?: string;
+    }>;
+    errorPages?: Record<string, { serverElementPath: string; markdownElementPath?: string }>;
 }
 
 type ManifestActionEntry = RouteManifest['actions'][number];
+
+/**
+ * Modules the manifest's pages load at request time (relative to the build backend dir): each
+ * route's server element, page module and markdown element, and each error page's server and
+ * markdown elements (DL #69). The BaaS artifact store loads modules only from the bundle, so a
+ * module missing here fails its request with "Module not found in registry".
+ */
+export function collectBundledModules(
+    manifest: Pick<RouteManifest, 'routes' | 'errorPages'>,
+): string[] {
+    const modules = new Set<string>();
+    for (const route of manifest.routes) {
+        if (route.serverElementPath) modules.add(route.serverElementPath);
+        if (route.serverModule) modules.add(route.serverModule);
+        if (route.markdownElementPath) modules.add(route.markdownElementPath);
+    }
+    for (const errorPage of Object.values(manifest.errorPages ?? {})) {
+        modules.add(errorPage.serverElementPath);
+        if (errorPage.markdownElementPath) modules.add(errorPage.markdownElementPath);
+    }
+    return [...modules];
+}
 
 interface LocalActionModule {
     relativePath: string;
@@ -242,7 +269,8 @@ ${localActionImports.join('\n')}
 
 // Framework imports
 import {
-    resolveRequest,
+    resolvePageRequest,
+    renderErrorPage,
     InstanceRenderer,
     fetchPageRequest,
     fetchActionRequest,
@@ -265,6 +293,9 @@ const COLLECTION_ID = process.env.JAY_COLLECTION_ID || '${collectionId}';
 const STATIC_BASE_URL = process.env.STATIC_BASE_URL || '${staticBaseUrl}';
 const VERSION = process.env.JAY_BUILD_VERSION || '${version}';
 const LOCAL_BACKEND_DIR = process.env.JAY_BACKEND_DIR || '';
+// Discovery files for the page Link header and the markdown 404 (DL #69). Wix always serves both:
+// /sitemap.xml from /_wix/pages.json, /llms.txt from the TXT File Server (synced or Wix's default).
+const DISCOVERY = { sitemap: true, llms: true };
 
 let artifacts;
 let renderer;
@@ -401,7 +432,8 @@ async function handler(request) {
         // Wix reads this page inventory to build /sitemap.xml
         if (url.pathname === '/_wix/pages.json') return await pagesJson(manifest);
 
-        const resolved = await resolveRequest(manifest, url.pathname, artifacts, renderer);
+        // Markdown twins (Jay DL #257): /x.md, or Accept: text/markdown, gets the markdown of /x
+        const { resolved, pathname, format } = await resolvePageRequest(manifest, url.pathname, request.headers.get('accept'), artifacts, renderer);
         if (resolved.kind === 'redirect') {
             return new Response(null, { status: resolved.status, headers: { Location: resolved.location } });
         }
@@ -411,10 +443,14 @@ async function handler(request) {
                 headers: { 'Retry-After': String(resolved.retryAfterSeconds), 'Cache-Control': 'no-store' },
             });
         }
-        if (resolved.kind === 'notFound') return new Response('Not Found', { status: 404 });
+        // The project's 404 page (plain-text fallback inside)
+        if (resolved.kind === 'notFound') {
+            return renderErrorPage(manifest, artifacts, STATIC_BASE_URL, { status: 404, url: url.pathname }, { format, discovery: DISCOVERY });
+        }
 
         const cookies = parseCookies(request.headers.get('cookie') || '');
-        return fetchPageRequest(resolved.match, manifest, url, artifacts, STATIC_BASE_URL, cookies, renderer);
+        const pageUrl = pathname === url.pathname ? url : new URL(pathname + url.search, url);
+        return fetchPageRequest(resolved.match, manifest, pageUrl, artifacts, STATIC_BASE_URL, cookies, renderer, { format, discovery: DISCOVERY });
     } catch (e) {
         console.error('[BaaS] REQUEST FAILED:', url.pathname, e.message, e.stack);
         return errorPage('Request Failed', e, url.pathname);
@@ -539,11 +575,7 @@ export const buildEntry = makeCliCommand('build-entry')
         // actions, so POST /_jay/actions/<name> resolves on BaaS instead of 404ing.
         const localActionModules = collectLocalActionModules(manifest.actions, buildDir);
 
-        const localModuleSet = new Set<string>();
-        for (const route of manifest.routes) {
-            if (route.serverElementPath) localModuleSet.add(route.serverElementPath);
-            if (route.serverModule) localModuleSet.add(route.serverModule);
-        }
+        const localModuleSet = new Set(collectBundledModules(manifest));
 
         const pagePartsFiles = scanPagePartsFiles(buildDir, fs, path);
         for (const ppFile of pagePartsFiles) {

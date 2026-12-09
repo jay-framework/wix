@@ -76,6 +76,7 @@ Deferred follow-ups for wix-forms: `packages/wix-forms/BACKLOG.md`.
 | 66  | [listSlots Uses the Looked-up Service Type](./66%20-%20listSlots%20uses%20the%20looked-up%20service%20type.md) (wix-bookings)                                                              | [Implemented] (live QA passed 2026-12-08)                                                                                                                              |
 | 67  | [Remove the Deprecated getFormSummary from wix-forms](./67%20-%20remove%20deprecated%20getFormSummary%20from%20wix-forms.md) (breaking; retires DL #47 risk 3)                             | [Implemented] (2026-12-08)                                                                                                                                             |
 | 68  | [wix-deploy: Auth Failures Point at the Credentials](./68%20-%20wix-deploy%20auth%20failures%20point%20at%20the%20credentials.md) (401/403 → config/.wix.yaml or `wix login`)              | [Implemented] (2026-12-09)                                                                                                                                             |
+| 69  | [BaaS Entry: Markdown Twins and the 404 Page](./69%20-%20BaaS%20entry%20markdown%20twins%20and%20error%20pages.md) (wix-deploy build-entry, mirrors Jay DL #257/#218)                      | [Implemented] (deployed check passed 2026-12-09)                                                                                                                       |
 
 ## Packages Covered
 
