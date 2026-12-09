@@ -23,6 +23,7 @@ import {
     collectLocalActionModules,
     findUnbundledProjectActions,
     generateEntrySource,
+    generateServeSource,
 } from '../lib/commands/build-entry.js';
 
 const BUNDLED_MODULES_FIXTURES = fileURLToPath(
@@ -217,5 +218,26 @@ describe('collectBundledModules (DL #69)', () => {
 
     it('collects nothing for a manifest without routes or error pages', () => {
         expect(collectBundledModules({ routes: [] })).toEqual([]);
+    });
+});
+
+/**
+ * DL #70: the local test server (dist/serve.mjs) serves frontend files with the content types the
+ * Wix CDN gets from deploy-baas. The entry re-exports Jay's staticContentType for it.
+ */
+describe('static content types in the local test server', () => {
+    it('the entry re-exports staticContentType from production-server', () => {
+        const source = generate([]);
+        expect(source).toContain('export { staticContentType };');
+    });
+
+    it("serve.mjs uses the entry's staticContentType and opens CORS on /.well-known/*", () => {
+        const source = generateServeSource('/build/frontend', '/build');
+        expect(source).toContain(
+            'const headers = { "Content-Type": entry.staticContentType(pathname) };',
+        );
+        expect(source).toContain(
+            'if (pathname.startsWith("/.well-known/")) headers["Access-Control-Allow-Origin"] = "*";',
+        );
     });
 });

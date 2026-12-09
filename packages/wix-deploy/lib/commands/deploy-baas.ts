@@ -17,6 +17,7 @@ import {
     createComponentsOverride,
     releaseBaas,
 } from '../wix-manage-api.js';
+import { staticContentType } from '@jay-framework/production-server/serve';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -31,20 +32,6 @@ function md5(buffer: Buffer): string {
     return crypto.createHash('md5').update(buffer).digest('hex');
 }
 
-function getMimeType(filePath: string): string {
-    const ext = path.extname(filePath).toLowerCase();
-    const types: Record<string, string> = {
-        '.mjs': 'application/javascript',
-        '.js': 'application/javascript',
-        '.json': 'application/json',
-        '.html': 'text/html',
-        '.css': 'text/css',
-        '.yaml': 'text/yaml',
-        '.yml': 'text/yaml',
-    };
-    return types[ext] || 'application/octet-stream';
-}
-
 interface FileEntry {
     path: string;
     content: Buffer;
@@ -53,7 +40,7 @@ interface FileEntry {
     size: number;
 }
 
-function collectFiles(dir: string, base = ''): FileEntry[] {
+export function collectFiles(dir: string, base = ''): FileEntry[] {
     const files: FileEntry[] = [];
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const fullPath = path.join(dir, entry.name);
@@ -62,11 +49,12 @@ function collectFiles(dir: string, base = ''): FileEntry[] {
             files.push(...collectFiles(fullPath, relativePath));
         } else {
             const content = fs.readFileSync(fullPath);
+            const sitePath = `/${relativePath}`;
             files.push({
-                path: `/${relativePath}`,
+                path: sitePath,
                 content,
                 hash: md5(content),
-                contentType: getMimeType(entry.name),
+                contentType: staticContentType(sitePath),
                 size: content.length,
             });
         }

@@ -278,6 +278,7 @@ import {
     initializeServicesFromModules,
     registerActionsFromModules,
     FilesystemArtifactStore,
+    staticContentType,
 } from '@jay-framework/production-server/serve';
 import { parseCookies, getService } from '@jay-framework/stack-server-runtime';
 import { WIX_CLIENT_SERVICE } from '@jay-framework/wix-server-client';
@@ -459,10 +460,12 @@ async function handler(request) {
 
 export default { fetch: handler };
 export { handler as fetch };
+// For the local test server (dist/serve.mjs) — the same types deploy-baas gives the Wix CDN (DL #70)
+export { staticContentType };
 `;
 }
 
-function generateServeSource(frontendDir: string, backendDir: string): string {
+export function generateServeSource(frontendDir: string, backendDir: string): string {
     const lines = [
         '#!/usr/bin/env node',
         '// Local test server for the BaaS entry — run with: node dist/serve.mjs',
@@ -478,21 +481,15 @@ function generateServeSource(frontendDir: string, backendDir: string): string {
         'const PORT = parseInt(process.env.PORT || "4000", 10);',
         `const FRONTEND_DIR = "${frontendDir}";`,
         '',
-        'const MIME = {',
-        '    ".js": "application/javascript", ".mjs": "application/javascript",',
-        '    ".css": "text/css", ".html": "text/html", ".json": "application/json",',
-        '    ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml",',
-        '    ".woff2": "font/woff2", ".woff": "font/woff",',
-        '    ".xml": "application/xml", ".txt": "text/plain",',
-        '};',
-        '',
         'function serveStatic(pathname, res) {',
         '    let fp = path.join(FRONTEND_DIR, pathname);',
         '    if (!fs.existsSync(fp) || !fs.statSync(fp).isFile()) {',
         '        fp = path.join(FRONTEND_DIR, "public", pathname);',
         '        if (!fs.existsSync(fp) || !fs.statSync(fp).isFile()) return false;',
         '    }',
-        '    res.writeHead(200, { "Content-Type": MIME[path.extname(fp)] || "application/octet-stream" });',
+        '    const headers = { "Content-Type": entry.staticContentType(pathname) };',
+        '    if (pathname.startsWith("/.well-known/")) headers["Access-Control-Allow-Origin"] = "*";',
+        '    res.writeHead(200, headers);',
         '    fs.createReadStream(fp).pipe(res);',
         '    return true;',
         '}',
