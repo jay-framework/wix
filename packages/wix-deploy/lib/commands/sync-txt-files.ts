@@ -17,6 +17,7 @@ import { makeCliCommand, CONSOLE_CONTEXT } from '@jay-framework/fullstack-compon
 import type { ConsoleContext } from '@jay-framework/fullstack-component';
 import { WIX_CLIENT_SERVICE } from '@jay-framework/wix-server-client';
 import type { WixClientService } from '@jay-framework/wix-server-client';
+import { authFailureHint, describeHttpFailure, isAuthFailure } from '../http-errors.js';
 
 interface SyncTxtFilesInput {
     subdomain?: string;
@@ -157,6 +158,7 @@ export async function syncTxtFilesToWix(options: SyncTxtFilesOptions): Promise<S
         return result;
     }
 
+    let authFailureStatus: number | undefined;
     for (const file of TXT_FILES) {
         const filePath = path.join(frontendDir, file.fileName);
         if (!fs.existsSync(filePath)) {
@@ -178,7 +180,8 @@ export async function syncTxtFilesToWix(options: SyncTxtFilesOptions): Promise<S
             });
             if (!response.ok) {
                 const text = await response.text();
-                result.errors.push(`${file.fileName}: HTTP ${response.status} ${text}`);
+                result.errors.push(`${file.fileName}: ${describeHttpFailure(response, text)}`);
+                if (isAuthFailure(response.status)) authFailureStatus ??= response.status;
                 continue;
             }
             result.synced.push({ fileName: file.fileName, source });
@@ -187,6 +190,10 @@ export async function syncTxtFilesToWix(options: SyncTxtFilesOptions): Promise<S
         }
     }
 
+    // One hint for all refused files: they share the credentials (DL #68).
+    if (authFailureStatus !== undefined) {
+        result.errors.push(authFailureHint(authFailureStatus, 'site-config'));
+    }
     result.success = result.errors.length === 0;
     return result;
 }

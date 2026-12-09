@@ -1,3 +1,5 @@
+import { authFailureHint, describeHttpFailure, isAuthFailure } from './http-errors.js';
+
 const MANAGE_BASE = 'https://manage.wix.com';
 
 export interface WixManageClient {
@@ -32,7 +34,12 @@ export function createWixManageClient(accessToken: string): WixManageClient {
             });
             if (!response.ok) {
                 const text = await response.text();
-                throw new Error(`Wix API ${response.status} ${path}: ${text}`);
+                const failure = `Wix API ${path}: ${describeHttpFailure(response, text)}`;
+                throw new Error(
+                    isAuthFailure(response.status)
+                        ? `${failure}. ${authFailureHint(response.status, 'wix-login')}`
+                        : failure,
+                );
             }
             const text = await response.text();
             return (text ? JSON.parse(text) : {}) as T;
