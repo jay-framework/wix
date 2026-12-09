@@ -17,6 +17,11 @@ import {
     resolveTxtSubdomain,
     syncTxtFilesToWix,
 } from '../lib/commands/sync-txt-files.js';
+import { authFailureHint } from '../lib/http-errors.js';
+
+const PAGE_DETAILS =
+    'requestId: 1765262000.123456789, serverErrorCode: -15, ' +
+    "data: { permission: 'SCOPE.PROMOTE.SEO.MANAGE-TXT-FILES' }";
 
 const FIXTURES = fileURLToPath(new URL('./fixtures/sync-txt-files', import.meta.url));
 
@@ -26,11 +31,11 @@ interface RecordedRequest {
     body: object;
 }
 
-function recordingFetch(status: number = 200) {
+function recordingFetch(status: number = 200, errorBody: string = 'boom') {
     const requests: RecordedRequest[] = [];
     const fetchWithAuth = async (url: string, init: RequestInit) => {
         requests.push({ url, method: init.method, body: JSON.parse(String(init.body)) });
-        return new Response(status === 200 ? '' : 'boom', { status });
+        return new Response(status === 200 ? '' : errorBody, { status });
     };
     return { requests, fetchWithAuth };
 }
@@ -74,6 +79,29 @@ describe('syncTxtFilesToWix', () => {
             synced: [],
             skipped: ['ads.txt'],
             errors: ['robots.txt: HTTP 500 boom', 'llms.txt: HTTP 500 boom'],
+            warnings: [],
+        });
+    });
+
+    it('reports a refused credential once, pointing at config/.wix.yaml, without the HTML page', async () => {
+        const page = await readFile(
+            path.join(FIXTURES, '..', 'http-errors', 'forbidden-page.html'),
+            'utf8',
+        );
+        const { fetchWithAuth } = recordingFetch(403, page);
+
+        const result = await syncFixture('generated', fetchWithAuth);
+
+        expect(result).toEqual({
+            success: false,
+            subdomain: 'www',
+            synced: [],
+            skipped: ['ads.txt'],
+            errors: [
+                `robots.txt: HTTP 403 (${PAGE_DETAILS})`,
+                `llms.txt: HTTP 403 (${PAGE_DETAILS})`,
+                authFailureHint(403, 'site-config'),
+            ],
             warnings: [],
         });
     });
