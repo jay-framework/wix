@@ -81,5 +81,6 @@ collection): the bundle lists all 15 markdown elements and both error pages amon
 | `/definitely-not-a-page`                 | 404    | `text/html`     | the site's 404 page         |
 | `/definitely-not-a-page.md` (or Accept)  | 404    | `text/markdown` | the 404 page's markdown     |
 
-**Still open:** the deployed checks under Verification. They also confirm that Wix forwards `.md` paths to the
-BaaS entry and doesn't serve them as static files.
+**Deployed** (jay-website, 2026-12-09): the deployed checks under Verification pass, which also confirms that Wix
+forwards `.md` paths to the BaaS entry and doesn't serve them as static files. The jay `renderErrorPage` export
+shipped in framework 0.26.9, which this repo now depends on.
