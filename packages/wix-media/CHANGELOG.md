@@ -6,7 +6,7 @@
 
 1. **`WIX-MEDIA-NO-DIMENSIONS` warning** in the `media-optimization` validator: an `<img src>` or
    `<video poster>` bound to a `wix-image` tag with no reserved space (no `width`+`height`, no
-   inline `aspect-ratio` or `width`+`height`) causes layout shift. Suppress per page with
+   inline `aspect-ratio` with a ratio, or `width`+`height`) causes layout shift. Suppress per page with
    `wix-media: { allow-unsized-media: true }`. New guide section `wix-media.md` → Reserve space (CLS).
 
 ### Fixed

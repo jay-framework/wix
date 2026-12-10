@@ -223,7 +223,8 @@ function styleSizesBox(style: string): boolean {
                 .toLowerCase(),
         );
     }
-    if (declarations.has('aspect-ratio')) return true;
+    // `auto` alone reserves nothing without an intrinsic ratio; `auto 4/3` and `16/9` do.
+    if (/\d/.test(declarations.get('aspect-ratio') ?? '')) return true;
     const isSet = (property: string) => {
         const value = declarations.get(property);
         return value !== undefined && value !== '' && value !== 'auto';

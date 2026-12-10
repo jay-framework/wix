@@ -387,6 +387,24 @@ describe('media-validator', () => {
             expect(findings).toHaveLength(1);
         });
 
+        /**
+         * Bug: any aspect-ratio value counted as reserved space, including `auto`, which reserves
+         * nothing without an intrinsic ratio. Found in: PR #84 review.
+         * Expected: warning. Actual: no finding.
+         */
+        it('warns when the inline aspect-ratio is auto', async () => {
+            const findings = await noDimensionsFor(
+                `<img src="${SRC}" alt="p" style="aspect-ratio:auto" />`,
+            );
+            expect(findings).toEqual([
+                expect.objectContaining({
+                    severity: 'warning',
+                    element: '<img>',
+                    attribute: 'src',
+                }),
+            ]);
+        });
+
         it('warns on a video poster bound to a wix image', async () => {
             const findings = await noDimensionsFor(`<video poster="${SRC}" src="v.mp4"></video>`);
             expect(findings).toEqual([
