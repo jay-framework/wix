@@ -7,6 +7,7 @@
  * `../lib/contracts/booking-flow.jay-contract` before importing this module.
  */
 
+import { SERVICE_ID } from './service-ids.js';
 import { createSignal, makeJayComponent } from '@jay-framework/component';
 import { bookingFlow } from '../../lib/components/booking-flow.js';
 import type { BookingServiceView } from '../../lib/types.js';
@@ -51,7 +52,7 @@ const ADDRESS_PART_NAMES = [
 ];
 
 export const QA_SERVICE: BookingServiceView = {
-    id: 'svc-1',
+    id: SERVICE_ID,
     name: 'QA Consultation',
     type: 'APPOINTMENT',
     description: '',

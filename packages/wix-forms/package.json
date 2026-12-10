@@ -1,9 +1,21 @@
 {
   "name": "@jay-framework/wix-forms",
-  "version": "0.26.5",
+  "version": "0.26.10",
   "type": "module",
-  "description": "Wix Forms package for Jay Framework — dynamic form schemas, form rendering, and getFormSummary for cross-plugin use",
+  "description": "Wix Forms package for Jay Framework — dynamic form schemas, form rendering, and the form schema service for cross-plugin use",
   "license": "Apache-2.0",
+  "homepage": "https://jay-framework.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jay-framework/wix.git",
+    "directory": "packages/wix-forms"
+  },
+  "bugs": "https://github.com/jay-framework/wix/issues",
+  "keywords": [
+    "jay",
+    "jay-stack",
+    "wix"
+  ],
   "main": "dist/index.js",
   "files": [
     "dist",
@@ -24,7 +36,6 @@
       "default": "./dist/tools.js"
     },
     "./plugin.yaml": "./plugin.yaml",
-    "./get-form-summary.jay-action": "./dist/actions/get-form-summary.jay-action",
     "./submit-form.jay-action": "./dist/actions/submit-form.jay-action"
   },
   "scripts": {
@@ -41,15 +52,15 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@jay-framework/compiler-shared": "^0.26.5",
-    "@jay-framework/component": "^0.26.5",
-    "@jay-framework/fullstack-component": "^0.26.5",
-    "@jay-framework/reactive": "^0.26.5",
-    "@jay-framework/runtime": "^0.26.5",
-    "@jay-framework/secure": "^0.26.5",
-    "@jay-framework/stack-client-runtime": "^0.26.5",
-    "@jay-framework/stack-server-runtime": "^0.26.5",
-    "@jay-framework/wix-server-client": "^0.26.5",
+    "@jay-framework/compiler-shared": "^0.26.10",
+    "@jay-framework/component": "^0.26.10",
+    "@jay-framework/fullstack-component": "^0.26.10",
+    "@jay-framework/reactive": "^0.26.10",
+    "@jay-framework/runtime": "^0.26.10",
+    "@jay-framework/secure": "^0.26.10",
+    "@jay-framework/stack-client-runtime": "^0.26.10",
+    "@jay-framework/stack-server-runtime": "^0.26.10",
+    "@jay-framework/wix-server-client": "^0.26.10",
     "@wix/sdk": "^1.21.5",
     "change-case": "^4.1.2",
     "js-yaml": "^4.1.0",
@@ -59,12 +70,12 @@
     "@babel/core": "^7.23.7",
     "@babel/preset-env": "^7.23.8",
     "@babel/preset-typescript": "^7.23.3",
-    "@jay-framework/compiler-jay-html": "^0.26.5",
-    "@jay-framework/compiler-jay-stack": "^0.26.5",
-    "@jay-framework/jay-cli": "^0.26.5",
-    "@jay-framework/jay-stack-cli": "^0.26.5",
-    "@jay-framework/ssr-runtime": "^0.26.5",
-    "@jay-framework/vite-plugin": "^0.26.5",
+    "@jay-framework/compiler-jay-html": "^0.26.10",
+    "@jay-framework/compiler-jay-stack": "^0.26.10",
+    "@jay-framework/jay-cli": "^0.26.10",
+    "@jay-framework/jay-stack-cli": "^0.26.10",
+    "@jay-framework/ssr-runtime": "^0.26.10",
+    "@jay-framework/vite-plugin": "^0.26.10",
     "@jay-framework/wix-dev-environment": "workspace:^",
     "node-html-parser": "^6.1.0",
     "nodemon": "^3.0.3",

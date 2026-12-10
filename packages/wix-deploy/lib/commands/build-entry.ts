@@ -26,10 +26,37 @@ interface RouteManifest {
         isPlugin: boolean;
         actionNames: string[];
     }>;
-    routes: any[];
+    routes: Array<{
+        serverElementPath?: string;
+        serverModule?: string;
+        markdownElementPath?: string;
+    }>;
+    errorPages?: Record<string, { serverElementPath: string; markdownElementPath?: string }>;
 }
 
 type ManifestActionEntry = RouteManifest['actions'][number];
+
+/**
+ * Modules the manifest's pages load at request time (relative to the build backend dir): each
+ * route's server element, page module and markdown element, and each error page's server and
+ * markdown elements (DL #69). The BaaS artifact store loads modules only from the bundle, so a
+ * module missing here fails its request with "Module not found in registry".
+ */
+export function collectBundledModules(
+    manifest: Pick<RouteManifest, 'routes' | 'errorPages'>,
+): string[] {
+    const modules = new Set<string>();
+    for (const route of manifest.routes) {
+        if (route.serverElementPath) modules.add(route.serverElementPath);
+        if (route.serverModule) modules.add(route.serverModule);
+        if (route.markdownElementPath) modules.add(route.markdownElementPath);
+    }
+    for (const errorPage of Object.values(manifest.errorPages ?? {})) {
+        modules.add(errorPage.serverElementPath);
+        if (errorPage.markdownElementPath) modules.add(errorPage.markdownElementPath);
+    }
+    return [...modules];
+}
 
 interface LocalActionModule {
     relativePath: string;
@@ -242,7 +269,8 @@ ${localActionImports.join('\n')}
 
 // Framework imports
 import {
-    resolveRequest,
+    resolvePageRequest,
+    renderErrorPage,
     InstanceRenderer,
     fetchPageRequest,
     fetchActionRequest,
@@ -250,10 +278,11 @@ import {
     initializeServicesFromModules,
     registerActionsFromModules,
     FilesystemArtifactStore,
+    staticContentType,
 } from '@jay-framework/production-server/serve';
 import { parseCookies, getService } from '@jay-framework/stack-server-runtime';
 import { WIX_CLIENT_SERVICE } from '@jay-framework/wix-server-client';
-import { WixDataArtifactStore } from '@jay-framework/wix-deploy/artifact-store';
+import { WixDataArtifactStore, listPagePaths } from '@jay-framework/wix-deploy/artifact-store';
 
 // Module registry — npm packages + server elements (all bundled by esbuild)
 const MODULE_REGISTRY = {
@@ -265,6 +294,9 @@ const COLLECTION_ID = process.env.JAY_COLLECTION_ID || '${collectionId}';
 const STATIC_BASE_URL = process.env.STATIC_BASE_URL || '${staticBaseUrl}';
 const VERSION = process.env.JAY_BUILD_VERSION || '${version}';
 const LOCAL_BACKEND_DIR = process.env.JAY_BACKEND_DIR || '';
+// Discovery files for the page Link header and the markdown 404 (DL #69). Wix always serves both:
+// /sitemap.xml from /_wix/pages.json, /llms.txt from the TXT File Server (synced or Wix's default).
+const DISCOVERY = { sitemap: true, llms: true };
 
 let artifacts;
 let renderer;
@@ -350,53 +382,13 @@ function errorPage(title, err, path) {
     return new Response(html, { status: 500, headers: { 'Content-Type': 'text/html' } });
 }
 
-// Build a concrete URL from a route pattern + instance params (mirrors framework generate-sitemap.ts)
-function buildUrl(pattern, params) {
-    return (
-        pattern
-            .replace(/\\[\\[(\\w+)\\]\\]/g, (_, n) => params[n] || '')
-            .replace(/\\[\\.\\.\\.(\\w+)\\]/g, (_, n) => params[n] || '')
-            .replace(/\\[(\\w+)\\]/g, (_, n) => params[n] || '')
-            .replace(/\\/\\/+/g, '/')
-            .replace(/\\/$/, '') || '/'
-    );
-}
-
 // Serve the Wix page inventory (/_wix/pages.json) — Wix reads this to build /sitemap.xml.
-// Instances come from the store's (TTL-cached) listing, so new items appear within the list TTL.
-// Streamed to handle large page counts. All pages are static (Jay resolves params itself).
-function streamPagesJson(manifest) {
-    const enc = new TextEncoder();
-    const stream = new ReadableStream({
-        async start(controller) {
-            try {
-                controller.enqueue(enc.encode('['));
-                let first = true;
-                const emit = (path) => {
-                    const entry = { path, srcFilePath: path, static: true };
-                    controller.enqueue(enc.encode((first ? '' : ',') + JSON.stringify(entry)));
-                    first = false;
-                };
-                for (const route of manifest.routes) {
-                    if (route.devOnly || route.noIndex) continue;
-                    let count = 0;
-                    for await (const instance of artifacts.listInstances(route)) {
-                        count++;
-                        emit(buildUrl(route.pattern, instance.params));
-                    }
-                    if (count === 0) {
-                        const hasDynamic = route.segments.some((s) => s.type !== 'static');
-                        if (!hasDynamic) emit(route.pattern === '/' ? '/' : route.pattern);
-                    }
-                }
-                controller.enqueue(enc.encode(']'));
-                controller.close();
-            } catch (e) {
-                controller.error(e);
-            }
-        },
-    });
-    return new Response(stream, { headers: { 'Content-Type': 'application/json' } });
+// Static routes come from the manifest, dynamic instances from one projected, TTL-cached listing
+// (DL #63), so new items appear within the list TTL. All pages are static (Jay resolves params itself).
+async function pagesJson(manifest) {
+    const paths = await listPagePaths(manifest, artifacts);
+    const entries = paths.map((path) => ({ path, srcFilePath: path, static: true }));
+    return new Response(JSON.stringify(entries), { headers: { 'Content-Type': 'application/json' } });
 }
 
 async function handler(request) {
@@ -439,9 +431,10 @@ async function handler(request) {
         const manifest = await artifacts.readManifest();
 
         // Wix reads this page inventory to build /sitemap.xml
-        if (url.pathname === '/_wix/pages.json') return streamPagesJson(manifest);
+        if (url.pathname === '/_wix/pages.json') return await pagesJson(manifest);
 
-        const resolved = await resolveRequest(manifest, url.pathname, artifacts, renderer);
+        // Markdown twins (Jay DL #257): /x.md, or Accept: text/markdown, gets the markdown of /x
+        const { resolved, pathname, format } = await resolvePageRequest(manifest, url.pathname, request.headers.get('accept'), artifacts, renderer);
         if (resolved.kind === 'redirect') {
             return new Response(null, { status: resolved.status, headers: { Location: resolved.location } });
         }
@@ -451,10 +444,14 @@ async function handler(request) {
                 headers: { 'Retry-After': String(resolved.retryAfterSeconds), 'Cache-Control': 'no-store' },
             });
         }
-        if (resolved.kind === 'notFound') return new Response('Not Found', { status: 404 });
+        // The project's 404 page (plain-text fallback inside)
+        if (resolved.kind === 'notFound') {
+            return renderErrorPage(manifest, artifacts, STATIC_BASE_URL, { status: 404, url: url.pathname }, { format, discovery: DISCOVERY });
+        }
 
         const cookies = parseCookies(request.headers.get('cookie') || '');
-        return fetchPageRequest(resolved.match, manifest, url, artifacts, STATIC_BASE_URL, cookies, renderer);
+        const pageUrl = pathname === url.pathname ? url : new URL(pathname + url.search, url);
+        return fetchPageRequest(resolved.match, manifest, pageUrl, artifacts, STATIC_BASE_URL, cookies, renderer, { format, discovery: DISCOVERY });
     } catch (e) {
         console.error('[BaaS] REQUEST FAILED:', url.pathname, e.message, e.stack);
         return errorPage('Request Failed', e, url.pathname);
@@ -463,10 +460,12 @@ async function handler(request) {
 
 export default { fetch: handler };
 export { handler as fetch };
+// For the local test server (dist/serve.mjs) — the same types deploy-baas gives the Wix CDN (DL #70)
+export { staticContentType };
 `;
 }
 
-function generateServeSource(frontendDir: string, backendDir: string): string {
+export function generateServeSource(frontendDir: string, backendDir: string): string {
     const lines = [
         '#!/usr/bin/env node',
         '// Local test server for the BaaS entry — run with: node dist/serve.mjs',
@@ -482,21 +481,15 @@ function generateServeSource(frontendDir: string, backendDir: string): string {
         'const PORT = parseInt(process.env.PORT || "4000", 10);',
         `const FRONTEND_DIR = "${frontendDir}";`,
         '',
-        'const MIME = {',
-        '    ".js": "application/javascript", ".mjs": "application/javascript",',
-        '    ".css": "text/css", ".html": "text/html", ".json": "application/json",',
-        '    ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml",',
-        '    ".woff2": "font/woff2", ".woff": "font/woff",',
-        '    ".xml": "application/xml", ".txt": "text/plain",',
-        '};',
-        '',
         'function serveStatic(pathname, res) {',
         '    let fp = path.join(FRONTEND_DIR, pathname);',
         '    if (!fs.existsSync(fp) || !fs.statSync(fp).isFile()) {',
         '        fp = path.join(FRONTEND_DIR, "public", pathname);',
         '        if (!fs.existsSync(fp) || !fs.statSync(fp).isFile()) return false;',
         '    }',
-        '    res.writeHead(200, { "Content-Type": MIME[path.extname(fp)] || "application/octet-stream" });',
+        '    const headers = { "Content-Type": entry.staticContentType(pathname) };',
+        '    if (pathname.startsWith("/.well-known/")) headers["Access-Control-Allow-Origin"] = "*";',
+        '    res.writeHead(200, headers);',
         '    fs.createReadStream(fp).pipe(res);',
         '    return true;',
         '}',
@@ -579,11 +572,7 @@ export const buildEntry = makeCliCommand('build-entry')
         // actions, so POST /_jay/actions/<name> resolves on BaaS instead of 404ing.
         const localActionModules = collectLocalActionModules(manifest.actions, buildDir);
 
-        const localModuleSet = new Set<string>();
-        for (const route of manifest.routes) {
-            if (route.serverElementPath) localModuleSet.add(route.serverElementPath);
-            if (route.serverModule) localModuleSet.add(route.serverModule);
-        }
+        const localModuleSet = new Set(collectBundledModules(manifest));
 
         const pagePartsFiles = scanPagePartsFiles(buildDir, fs, path);
         for (const ppFile of pagePartsFiles) {

@@ -1,0 +1,43 @@
+{
+  "requests": [
+    {
+      "url": "https://www.wixapis.com/promote-seo-txt-file-server/v2/robots",
+      "method": "PUT",
+      "body": {
+        "robotsTxt": {
+          "content": "User-agent: *\nAllow: /\nSitemap: https://www.example.com/sitemap.xml\n",
+          "default": false,
+          "subdomain": "www"
+        }
+      }
+    },
+    {
+      "url": "https://www.wixapis.com/promote-seo-txt-file-server/v2/llms",
+      "method": "PUT",
+      "body": {
+        "llmsTxt": {
+          "content": "# Example Site\n\n> An example site.\n\n## Pages\n\n- [Home](https://www.example.com/): The home page.\n",
+          "default": false,
+          "subdomain": "www"
+        }
+      }
+    }
+  ],
+  "result": {
+    "success": true,
+    "subdomain": "www",
+    "synced": [
+      {
+        "fileName": "robots.txt",
+        "source": "generated"
+      },
+      {
+        "fileName": "llms.txt",
+        "source": "generated"
+      }
+    ],
+    "skipped": ["ads.txt"],
+    "errors": [],
+    "warnings": []
+  }
+}

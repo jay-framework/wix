@@ -1,0 +1,43 @@
+{
+  "requests": [
+    {
+      "url": "https://www.wixapis.com/promote-seo-txt-file-server/v2/robots",
+      "method": "PUT",
+      "body": {
+        "robotsTxt": {
+          "content": "User-agent: *\nDisallow: /private/\n",
+          "default": false,
+          "subdomain": "www"
+        }
+      }
+    },
+    {
+      "url": "https://www.wixapis.com/promote-seo-txt-file-server/v2/ads",
+      "method": "PUT",
+      "body": {
+        "adsTxt": {
+          "content": "example.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0\n",
+          "default": false,
+          "subdomain": "www"
+        }
+      }
+    }
+  ],
+  "result": {
+    "success": true,
+    "subdomain": "www",
+    "synced": [
+      {
+        "fileName": "robots.txt",
+        "source": "authored"
+      },
+      {
+        "fileName": "ads.txt",
+        "source": "authored"
+      }
+    ],
+    "skipped": ["llms.txt"],
+    "errors": [],
+    "warnings": []
+  }
+}

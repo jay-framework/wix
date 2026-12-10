@@ -297,7 +297,6 @@ function BookingFlowInteractive(
         try {
             const result = await listSlots({
                 serviceId: service.id,
-                serviceType: service.type,
                 timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             });
             if (!result.slots.length) {

@@ -1,9 +1,21 @@
 {
   "name": "@jay-framework/wix-deploy",
-  "version": "0.26.5",
+  "version": "0.26.10",
   "type": "module",
   "description": "Wix BaaS deployment adapter for Jay Framework — WixDataArtifactStore and entry builder",
   "license": "Apache-2.0",
+  "homepage": "https://jay-framework.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jay-framework/wix.git",
+    "directory": "packages/wix-deploy"
+  },
+  "bugs": "https://github.com/jay-framework/wix/issues",
+  "keywords": [
+    "jay",
+    "jay-stack",
+    "wix"
+  ],
   "main": "dist/index.js",
   "files": [
     "dist",
@@ -42,9 +54,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@jay-framework/fullstack-component": "^0.26.5",
-    "@jay-framework/production-server": "^0.26.5",
-    "@jay-framework/stack-server-runtime": "^0.26.5",
+    "@jay-framework/fullstack-component": "^0.26.10",
+    "@jay-framework/production-server": "^0.26.10",
+    "@jay-framework/stack-server-runtime": "^0.26.10",
     "@jay-framework/wix-server-client": "workspace:^",
     "@wix/data": "^1.0.433",
     "@wix/sdk": "^1.21.5",
@@ -52,13 +64,13 @@
     "js-yaml": "^4.1.0"
   },
   "peerDependencies": {
-    "@jay-framework/compiler-jay-html": "^0.26.5",
-    "@jay-framework/compiler-shared": "^0.26.5"
+    "@jay-framework/compiler-jay-html": "^0.26.10",
+    "@jay-framework/compiler-shared": "^0.26.10"
   },
   "devDependencies": {
-    "@jay-framework/compiler-jay-html": "^0.26.5",
-    "@jay-framework/compiler-shared": "^0.26.5",
-    "@jay-framework/jay-stack-cli": "^0.26.5",
+    "@jay-framework/compiler-jay-html": "^0.26.10",
+    "@jay-framework/compiler-shared": "^0.26.10",
+    "@jay-framework/jay-stack-cli": "^0.26.10",
     "tsup": "^8.0.0",
     "typescript": "^5.3.3",
     "vite": "^6.4.4",

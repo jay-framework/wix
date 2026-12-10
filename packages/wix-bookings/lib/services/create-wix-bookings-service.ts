@@ -26,6 +26,7 @@ import {
     mapAppointmentSlot,
     mapClassSlot,
     mapService,
+    serviceTypeOf,
     paymentPreferenceFromService,
 } from '../utils/format.js';
 import { createBookingRecord } from '../wix-apis/create-booking.js';
@@ -37,6 +38,8 @@ import { getBookingCheckoutUrl } from '../wix-apis/get-checkout-url.js';
 import {
     queryBookingServices,
     getBookingServiceById,
+    getListedServiceById,
+    isListedService,
     type RawBookingService,
 } from '../wix-apis/query-services.js';
 import { listAvailabilityTimeSlots } from '../wix-apis/list-availability-slots.js';
@@ -49,7 +52,14 @@ import {
     supportedParticipantValues,
     toFormFieldView,
 } from '../utils/participant-form.js';
-import { describeUnsupportedForm, FORM_UNAVAILABLE_MESSAGE } from '../utils/booking-outcome.js';
+import { ActionError } from '@jay-framework/fullstack-component';
+import {
+    BOOKING_REJECTED_MESSAGE,
+    describeUnsupportedForm,
+    FORM_UNAVAILABLE_MESSAGE,
+    SERVICE_NOT_FOUND_MESSAGE,
+} from '../utils/booking-outcome.js';
+import { requireServiceId } from '../utils/service-id.js';
 import { createParticipantFormLoader } from './participant-form-source.js';
 
 interface CheckedParticipantForm {
@@ -78,6 +88,9 @@ async function projectionOptionsFor(
     };
 }
 
+/** 400 is what every site (API key) call gets ("not a headless OAuth app"); 404 was always silent. */
+const EXPECTED_REDIRECT_SESSION_STATUSES = new Set([400, 404]);
+
 async function resolvePaidCheckoutRedirectUrl(
     wixClient: WixClient,
     cartId: string,
@@ -90,8 +103,13 @@ async function resolvePaidCheckoutRedirectUrl(
             return redirectUrl;
         }
     } catch (error) {
-        if (!(error instanceof WixApiError) || (error.status !== 400 && error.status !== 404)) {
-            throw error;
+        // The booking and cart already exist: a Wix error falls back to the cart's checkout URL,
+        // silently for 400/404, with a warning otherwise; a visitor retry would book twice (DL #65).
+        if (!(error instanceof WixApiError)) throw error;
+        if (!EXPECTED_REDIRECT_SESSION_STATUSES.has(error.status)) {
+            console.warn(
+                `[wix-bookings] Checkout redirect session failed (${error.message}); using the cart's checkout URL instead.`,
+            );
         }
     }
 
@@ -125,7 +143,9 @@ export function createWixBookingsService(
         let service: RawBookingService | undefined;
         let participantForm: ProjectedForm<BookingFormFieldView>;
         try {
-            service = await getBookingServiceById(wixClient, input.serviceId);
+            // Missing, hidden or another app's service → undefined → loadParticipantForm throws
+            // → formUnavailable, and Wix Create Booking is never called (DL #60).
+            service = await getListedServiceById(wixClient, input.serviceId, config.bookingAppId);
             const { formId, rawForm } = await loadParticipantForm(service, forms);
             const options = await projectionOptionsFor(rawForm, forms);
             participantForm = projectParticipantForm(rawForm, formId, warnOnce, options);
@@ -161,15 +181,26 @@ export function createWixBookingsService(
         };
     }
 
+    /** The listed service, or ActionError SERVICE_NOT_FOUND: one answer for missing, hidden, other app (DL #60). */
+    async function requireListedService(serviceId: unknown): Promise<RawBookingService> {
+        const service = await getListedServiceById(wixClient, serviceId, config.bookingAppId);
+        if (!service) throw new ActionError('SERVICE_NOT_FOUND', SERVICE_NOT_FOUND_MESSAGE);
+        return service;
+    }
+
     return {
         async listServices() {
             const items = await queryBookingServices(wixClient, config.bookingAppId);
             return items
-                .filter((item) => !item.hidden)
+                .filter(isListedService)
                 .map((item) => mapService(item as Parameters<typeof mapService>[0]));
         },
 
-        async listSlots({ serviceId, serviceType, timezone, windowDays }) {
+        async listSlots({ serviceId: rawServiceId, timezone, windowDays }) {
+            const serviceId = requireServiceId(rawServiceId);
+            // Sequential on purpose: no availability call for a service the site does not list (DL #60 Q7).
+            // The looked-up service, not the caller, decides which slot API answers (DL #66).
+            const service = await requireListedService(serviceId);
             const now = new Date();
             const tz = timezone ?? 'UTC';
             const from = localDateStrInTimeZone(now, tz);
@@ -178,7 +209,7 @@ export function createWixBookingsService(
             const toStr = localDateStrInTimeZone(to, tz);
             const slotQueryOptions = { maxSlots: MAX_SLOTS_PER_QUERY };
 
-            if (serviceType === 'APPOINTMENT') {
+            if (serviceTypeOf(service) === 'APPOINTMENT') {
                 const timeSlots = await listAvailabilityTimeSlots(
                     wixClient,
                     {
@@ -210,17 +241,16 @@ export function createWixBookingsService(
         },
 
         async getParticipantForm(serviceId, forms) {
-            // The id goes into a query filter: an object here could widen it (DL #51 Q15).
-            if (typeof serviceId !== 'string' || !serviceId) {
-                throw new Error('Service ID is missing.');
-            }
-            const service = await getBookingServiceById(wixClient, serviceId);
+            // getListedServiceById refuses a non-GUID id before any Wix call (DL #51 Q15, DL #60).
+            const service = await requireListedService(serviceId);
             const { formId, rawForm } = await loadParticipantForm(service, forms);
             const options = await projectionOptionsFor(rawForm, forms);
             return projectParticipantForm(rawForm, formId, warnOnce, options);
         },
 
-        async createBooking(input, forms) {
+        async createBooking(rawInput, forms) {
+            // Above checkParticipantForm's try, whose catch would turn INVALID_INPUT into formUnavailable.
+            const input = { ...rawInput, serviceId: requireServiceId(rawInput?.serviceId) };
             const checked = await checkParticipantForm(input, forms);
             if ('outcome' in checked) return checked;
             return bookAndCheckout(
@@ -302,7 +332,7 @@ async function bookAndCheckout(
     } catch (error) {
         const invalid = checked ? invalidFromFormViolations(error, input, checked) : undefined;
         if (invalid) return invalid;
-        throw error;
+        throw bookingRejectionFrom(error) ?? error;
     }
 
     const bookingId = bookingData.booking.id;
@@ -357,6 +387,45 @@ function invalidFromFormViolations(
             : {}),
         ...(Object.keys(mapped.factsCountry).length ? { factsCountry: mapped.factsCountry } : {}),
     };
+}
+
+/** Statuses that are not the visitor's booking being refused: setup faults and rate limiting. */
+const NOT_A_BOOKING_REJECTION = new Set([401, 403, 429]);
+
+/**
+ * A Wix 4xx refusal of Create Booking (e.g. 428 for a slot of another service, DL #64) as a 422
+ * BOOKING_REJECTED with fixed visitor text, logged with the Wix status and code only (no PII).
+ * A 400 with located form violations is a field error, never this (the browser path has no
+ * `checked`, so it reaches here unclaimed).
+ */
+function bookingRejectionFrom(error: unknown): ActionError | undefined {
+    if (!isBookingRejection(error)) return undefined;
+    logBookingRejection(error);
+    return new ActionError('BOOKING_REJECTED', BOOKING_REJECTED_MESSAGE);
+}
+
+function isBookingRejection(error: unknown): error is WixApiError {
+    if (!(error instanceof WixApiError)) return false;
+    const { status, responseBody } = error;
+    if (status < 400 || status >= 500 || NOT_A_BOOKING_REJECTION.has(status)) return false;
+    return status !== 400 || parseBookingFormViolations(responseBody).length === 0;
+}
+
+/** Wix messages can echo submitted values, so only the status and Wix's error code are logged. */
+function logBookingRejection(error: WixApiError): void {
+    console.error('[wix-bookings] Wix rejected Create Booking', {
+        status: error.status,
+        wixCode: wixApplicationErrorCode(error.responseBody),
+    });
+}
+
+function wixApplicationErrorCode(responseBody: string): string | undefined {
+    try {
+        const code = JSON.parse(responseBody)?.details?.applicationError?.code;
+        return typeof code === 'string' ? code : undefined;
+    } catch {
+        return undefined;
+    }
 }
 
 /** Each distinct message once per service instance: a cached form is projected on every request. */

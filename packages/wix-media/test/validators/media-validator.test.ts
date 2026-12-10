@@ -354,7 +354,7 @@ describe('media-validator', () => {
         });
     });
 
-    describe('Rule F: WIX-MEDIA-NO-DIMENSIONS (Design Log #61)', () => {
+    describe('Rule F: WIX-MEDIA-NO-DIMENSIONS (Design Log #71)', () => {
         const SRC = '{mainMedia.url}/v1/fill/w_300,h_300/file.webp';
         const noDimensions = (findings: Awaited<ReturnType<typeof validate>>) =>
             findings.filter((f) => f.message?.startsWith('WIX-MEDIA-NO-DIMENSIONS'));

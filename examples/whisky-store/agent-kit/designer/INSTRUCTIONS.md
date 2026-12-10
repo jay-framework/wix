@@ -53,6 +53,7 @@ There is no standalone "interactive" phase. Any tag with `type: interactive` (re
 | [script-tags.md](script-tags.md)                           | Script tag policy: use page.ts for behavior, jay-script="allow" for third-party scripts                                                                        |
 | [cli-commands.md](cli-commands.md)                         | CLI commands: setup, validate, sync, params, action, dev server                                                                                                |
 | [validation-guide.md](validation-guide.md)                 | Understanding validation output: static analysis, component warnings, how to act on findings                                                                   |
+| [markdown.md](markdown.md)                                 | Markdown twins of pages: `.md` URLs, which landmarks (`<main>`, `<article>`, `<aside>`) go in, `jay-markdown="include"\|"exclude"`                             |
 | `../references/<plugin>/`                                  | Pre-generated discovery data: product catalogs, collection schemas (from `jay-stack agent-kit`)                                                                |
 
 ## When to Use Shared Full-Stack Components
@@ -145,4 +146,7 @@ jay-stack dev
 | [store-configuration.md](store-configuration.md) | wix-stores-v1 | Optional project config for **Catalog V1** stores (`@jay-framework/wix-stores-v1`). For Catalog V3, use `config/.wix-stores.yaml` with `@jay-framework/wix-stores` instead. |
 | [wix-stores-v1-dashboard-content.md](wix-stores-v1-dashboard-content.md) | wix-stores-v1 | **Plugin** `@jay-framework/wix-stores-v1` · **contracts** `product-page`, `product-search`, `category-page`, `category-list`. |
 | [a11y-patterns.md](a11y-patterns.md) | a11y-validator | Common accessibility patterns and how to fix validation errors. Each section corresponds to an a11y-validator rule. |
+| [focus-and-dialogs.md](focus-and-dialogs.md) | a11y-validator | Keyboard focus, modal dialogs, popovers and scroll lock, and how to fix each a11y-validator focus warning. |
+| [forms-and-autofill.md](forms-and-autofill.md) | a11y-validator | Labels, hints, error messages, validation styling and autocomplete, and how to fix each `[a11y/…]` form finding. |
+| [swipe-gestures.md](swipe-gestures.md) | a11y-validator | Build swipeable tabs, carousels and galleries with CSS scroll snap, and how to fix each `SWIPE-…` warning. |
 | [wix-media.md](wix-media.md) | wix-media | How to use images, video, documents, and audio from Wix Media Manager in jay-html templates. |

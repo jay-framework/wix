@@ -50,17 +50,6 @@ Each needs its own design log before code. Sizes are rough: S = days, M = about 
 - **Start when:** a site's bundle size or performance budget for a form-less page is a concern.
 - **Size:** M.
 
-## Replace the public `getFormSummary` schema read
-
-- **Problem:** `getFormSummary` is a public query that returns the field schema of any form id on
-  the site, one Wix call per anonymous request (accepted residual risk).
-- **Plan:** replace it with a wix-bookings server query that resolves the form from the service id,
-  then deprecate the public query. Being planned separately.
-- **Affected:** sites with booking flows.
-- **Evidence:** DL #47 §Accepted residual risks (risk 3); DL #49 §4 (tracked follow-up).
-- **Start when:** the separate plan is ready, or a site needs the schema read closed.
-- **Size:** M.
-
 ## Screen readers other than VoiceOver
 
 - **Problem:** blur-found error announcements through `statusMessage` were tested only on macOS

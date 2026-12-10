@@ -6,7 +6,6 @@ const captured = vi.hoisted(() => ({ submit: undefined as undefined | (() => Pro
 
 vi.mock('../lib/actions/forms-actions.js', () => ({
     submitForm: vi.fn(async () => ({ success: true })),
-    getFormSummary: vi.fn(),
 }));
 vi.mock('@jay-framework/wix-server-client/client', () => ({
     ensureSessionFresh: vi.fn(async () => undefined),

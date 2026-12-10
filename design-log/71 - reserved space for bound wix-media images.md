@@ -1,4 +1,4 @@
-# 61 - Reserved space for bound wix-media images (CLS)
+# 71 - Reserved space for bound wix-media images (CLS)
 
 **Status:** [Implemented] — approved (product, 2026-11-23); implemented 2026-11-23
 **Package:** `@jay-framework/wix-media` (validator + designer agent-kit guide)

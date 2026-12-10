@@ -14,12 +14,25 @@
  * Actual (before fix): neither the import nor the registration entry is emitted.
  */
 
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
+    collectBundledModules,
     collectLocalActionModules,
     findUnbundledProjectActions,
     generateEntrySource,
+    generateServeSource,
 } from '../lib/commands/build-entry.js';
+
+const BUNDLED_MODULES_FIXTURES = fileURLToPath(
+    new URL('./fixtures/bundled-modules', import.meta.url),
+);
+
+async function readBundledModulesFixture(name: string) {
+    return JSON.parse(await readFile(path.join(BUNDLED_MODULES_FIXTURES, name), 'utf8'));
+}
 
 const PLUGINS = [
     { name: 'wix-server-client', packageName: '@jay-framework/wix-server-client' },
@@ -141,5 +154,90 @@ describe('findUnbundledProjectActions', () => {
             },
         ];
         expect(findUnbundledProjectActions(actions)).toEqual(['my-app.orphan']);
+    });
+});
+
+describe('generateEntrySource — page inventory (DL #63)', () => {
+    it('serves /_wix/pages.json from listPagePaths', () => {
+        const source = generate([]);
+        expect(source).toContain(
+            `import { WixDataArtifactStore, listPagePaths } from '@jay-framework/wix-deploy/artifact-store';`,
+        );
+        expect(source).toContain(
+            `if (url.pathname === '/_wix/pages.json') return await pagesJson(manifest);`,
+        );
+    });
+
+    it('generates syntactically valid JavaScript', async () => {
+        const { transform } = await import('esbuild');
+        await expect(
+            transform(generate([]), { format: 'esm', loader: 'js' }),
+        ).resolves.toBeDefined();
+    });
+});
+
+/**
+ * DL #69 — the entry served HTML only and a plain-text 404: it resolved with resolveRequest (no
+ * `.md` or `Accept` negotiation), never passed `format`, answered a miss with 'Not Found', and
+ * left the markdown and error-page modules out of the bundle (Module not found in registry).
+ */
+describe('generateEntrySource — markdown twins and the 404 page (DL #69)', () => {
+    it('resolves with resolvePageRequest, negotiating on the Accept header', () => {
+        const source = generate([]);
+        expect(source).toContain(
+            `const { resolved, pathname, format } = await resolvePageRequest(manifest, url.pathname, request.headers.get('accept'), artifacts, renderer);`,
+        );
+        expect(source).not.toContain('resolveRequest(');
+    });
+
+    it('renders the page at the .md-stripped path in the negotiated format', () => {
+        const source = generate([]);
+        expect(source).toContain(
+            `const pageUrl = pathname === url.pathname ? url : new URL(pathname + url.search, url);`,
+        );
+        expect(source).toContain(
+            `return fetchPageRequest(resolved.match, manifest, pageUrl, artifacts, STATIC_BASE_URL, cookies, renderer, { format, discovery: DISCOVERY });`,
+        );
+    });
+
+    it('answers a miss with the custom 404 page in the negotiated format', () => {
+        const source = generate([]);
+        expect(source).toContain(
+            `return renderErrorPage(manifest, artifacts, STATIC_BASE_URL, { status: 404, url: url.pathname }, { format, discovery: DISCOVERY });`,
+        );
+        expect(source).not.toContain(`new Response('Not Found'`);
+    });
+});
+
+describe('collectBundledModules (DL #69)', () => {
+    it('collects route, markdown and error-page modules, once each', async () => {
+        const manifest = await readBundledModulesFixture('manifest.json');
+        const expected = await readBundledModulesFixture('expected-modules.json');
+        expect(collectBundledModules(manifest)).toEqual(expected);
+    });
+
+    it('collects nothing for a manifest without routes or error pages', () => {
+        expect(collectBundledModules({ routes: [] })).toEqual([]);
+    });
+});
+
+/**
+ * DL #70: the local test server (dist/serve.mjs) serves frontend files with the content types the
+ * Wix CDN gets from deploy-baas. The entry re-exports Jay's staticContentType for it.
+ */
+describe('static content types in the local test server', () => {
+    it('the entry re-exports staticContentType from production-server', () => {
+        const source = generate([]);
+        expect(source).toContain('export { staticContentType };');
+    });
+
+    it("serve.mjs uses the entry's staticContentType and opens CORS on /.well-known/*", () => {
+        const source = generateServeSource('/build/frontend', '/build');
+        expect(source).toContain(
+            'const headers = { "Content-Type": entry.staticContentType(pathname) };',
+        );
+        expect(source).toContain(
+            'if (pathname.startsWith("/.well-known/")) headers["Access-Control-Allow-Origin"] = "*";',
+        );
     });
 });
