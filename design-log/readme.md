@@ -78,6 +78,7 @@ Deferred follow-ups for wix-forms: `packages/wix-forms/BACKLOG.md`.
 | 68  | [wix-deploy: Auth Failures Point at the Credentials](./68%20-%20wix-deploy%20auth%20failures%20point%20at%20the%20credentials.md) (401/403 → config/.wix.yaml or `wix login`)              | [Implemented] (2026-12-09)                                                                                                                                             |
 | 69  | [BaaS Entry: Markdown Twins and the 404 Page](./69%20-%20BaaS%20entry%20markdown%20twins%20and%20error%20pages.md) (wix-deploy build-entry, mirrors Jay DL #257/#218)                      | [Implemented] (deployed check passed 2026-12-09)                                                                                                                       |
 | 70  | [CDN Content Types for Well-Known Files](./70%20-%20cdn%20content%20types%20for%20well-known%20files.md) (wix-deploy deploy-baas, mirrors Jay DL #256/#217)                                | [Implemented] (pending redeploy check)                                                                                                                                 |
+| 71  | [Reserved Space for Bound wix-media Images (CLS)](./71%20-%20reserved%20space%20for%20bound%20wix-media%20images.md) | [Implemented] — approved (product, 2026-11-23) |
 
 ## Packages Covered
 
