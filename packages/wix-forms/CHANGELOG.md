@@ -30,7 +30,8 @@
    the field's `invalid`) and `wix-forms/field-error-undescribed` (the always-present error
    element is not in the input's `aria-describedby`). A **wrong** `autocomplete` token for the
    field kind (e.g. `name` on an email field, `address-line1` on `streetName`) is an **error**,
-   which can fail existing `jay-stack validate` / CI runs. Suppress a rule page-wide with
+   which can fail existing `jay-stack validate` / CI runs; `on`, `off`, and `username` on an
+   email field are accepted. Suppress a rule page-wide with
    `wix-forms: { allow-<rule-id>: true }` in `<script type="application/jay-validations">`
    (`rich-forms.md` §6).
 

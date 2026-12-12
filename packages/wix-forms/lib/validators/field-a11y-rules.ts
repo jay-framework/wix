@@ -113,6 +113,8 @@ interface ExpectedToken {
     tokens: string[];
     /** How the message names the field, e.g. `Wix email field "email"`. */
     subject: string;
+    /** Tokens also accepted without a finding but never suggested. */
+    alsoAccepted?: string[];
     /** The part name, for a field with no standard token. */
     part?: string;
 }
@@ -121,6 +123,11 @@ const TOKENS_BY_KIND: Record<string, string[]> = {
     email: ['email'],
     tel: ['tel', 'tel-national'],
     url: ['url'],
+};
+
+/** `username` on an email field: an email that doubles as the login name. */
+const ALSO_ACCEPTED_BY_KIND: Record<string, string[]> = {
+    email: ['username'],
 };
 
 const TOKENS_BY_TARGET: Record<string, string[]> = {
@@ -141,6 +148,9 @@ const TOKENS_BY_ADDRESS_PART: Record<string, string[]> = {
     streetName: [],
     streetNumber: [],
 };
+
+/** Valid values that turn autofill on or off rather than name a field. */
+const ON_OFF_TOKENS = new Set(['on', 'off']);
 
 /** Tokens that qualify the field-name token (HTML autofill detail tokens). */
 const QUALIFIER_TOKENS = new Set([
@@ -185,10 +195,14 @@ function checkAutocomplete(
         if (!fieldToken) {
             if (expected.tokens.length === 0 || hasGenericallyCheckedType(el)) return;
             findings.push(missingTokenFinding(ref!, expected));
-        } else if (fieldToken !== 'off' && !expected.tokens.includes(fieldToken)) {
+        } else if (!ON_OFF_TOKENS.has(fieldToken) && !isAccepted(fieldToken, expected)) {
             findings.push(wrongTokenFinding(ref!, expected, autocomplete!.trim(), fieldToken));
         }
     });
+}
+
+function isAccepted(fieldToken: string, expected: ExpectedToken): boolean {
+    return expected.tokens.includes(fieldToken) || !!expected.alsoAccepted?.includes(fieldToken);
 }
 
 function expectedTokenFor(ref: string, fields: FormFields): ExpectedToken | undefined {
@@ -207,7 +221,12 @@ function expectedTokenFor(ref: string, fields: FormFields): ExpectedToken | unde
 function expectedForField(field: VisibleField | undefined): ExpectedToken | undefined {
     if (!field?.target) return undefined;
     const byKind = field.kind ? TOKENS_BY_KIND[field.kind] : undefined;
-    if (byKind) return { tokens: byKind, subject: `Wix ${field.kind} field "${field.target}"` };
+    if (byKind)
+        return {
+            tokens: byKind,
+            alsoAccepted: ALSO_ACCEPTED_BY_KIND[field.kind!],
+            subject: `Wix ${field.kind} field "${field.target}"`,
+        };
     const byTarget = TOKENS_BY_TARGET[field.target.replace(WIX_KEY_SUFFIX, '')];
     return byTarget && { tokens: byTarget, subject: `Wix field "${field.target}"` };
 }

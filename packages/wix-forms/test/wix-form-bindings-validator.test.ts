@@ -676,6 +676,26 @@ describe('validateWixFormBindings — DL #72 field autocomplete, aria-invalid an
             expect(await findingsFor(name)).toEqual([]);
         });
 
+        /**
+         * Bug: autocomplete="on" is reported as a wrong token.
+         * Found in: review of DL #72 (field-a11y-rules.ts checkAutocomplete exempts only "off").
+         * Expected: no finding; "on" is valid HTML and lets the browser choose, like "off" opts out.
+         * Actual: error "the browser will fill its "on" value".
+         */
+        it('should not report autocomplete="on" as a wrong token', async () => {
+            expect(await findingsFor('email-autocomplete-on.jay-html.fragment')).toEqual([]);
+        });
+
+        /**
+         * Bug: autocomplete="username" on an email field is reported as a wrong token.
+         * Found in: review of DL #72 (TOKENS_BY_KIND.email accepts only "email").
+         * Expected: no finding; an email used as the login name is a legitimate username field.
+         * Actual: error on ref="contact.email.input".
+         */
+        it('should accept autocomplete="username" on an email field', async () => {
+            expect(await findingsFor('email-username.jay-html.fragment')).toEqual([]);
+        });
+
         it('should suggest given-name for the first_name target (test 6)', async () => {
             expect(await findingsFor('first-name-no-autocomplete.jay-html.fragment')).toEqual([
                 {

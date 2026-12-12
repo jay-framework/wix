@@ -423,13 +423,15 @@ mechanical mistakes marked ⚠️.
 
   | Field (`meta.kind` / Wix target / address part) | `autocomplete` |
   |---|---|
-  | kind `email` | `email` |
+  | kind `email` | `email` (`username` also accepted, for an email used as the login) |
   | kind `tel` | `tel` or `tel-national` |
   | kind `url` | `url` |
   | target `first_name` / `last_name` (also Wix-suffixed, e.g. `first_name_5820`) | `given-name` / `family-name` |
   | address `country` / `addressLine` / `addressLine2` | `country` / `address-line1` / `address-line2` |
   | address `city` / `subdivision` (both inputs) / `postalCode` | `address-level2` / `address-level1` / `postal-code` |
   | address `streetName`, `streetNumber` | none — never `address-line1` |
+
+  `autocomplete="on"` and `"off"` never count as a wrong token.
   | other kinds (`text`, `textarea`, `select`, `checkbox`, `multiselect`) | your choice, not checked |
 
   Section and `shipping` / `billing` prefixes are fine (`autocomplete="shipping email"`), and
