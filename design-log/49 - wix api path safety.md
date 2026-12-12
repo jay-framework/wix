@@ -188,3 +188,7 @@ End-to-end QA run 2026-11-10 (local builds of `main`, fresh `create jay` project
 ## Live Checks Results (2026-11-16)
 
 **Live check 2026-11-16 (0.26.4).** The bookings participant form still loads after F2 hardening. QA Consultation → slot → `getFormSummary?formId=bbb199c4-9f44-46e8-baaa-05e101851965` (a GUID) returns 200, and 5 participant fields render. There were no errors or refusals in the server log. OQ-1 (which namespace booking participant forms use) is still open for the `getFormSummary` follow-up.
+
+### Follow-up (DL #67, 2026-12-08)
+
+Residual risk 3 is retired: the public `wixForms.getFormSummary` query and the Summary helpers are removed (DL #67). wix-bookings reads its participant form with `wixBookings.getParticipantForm` (DL #51, #60).

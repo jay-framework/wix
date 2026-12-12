@@ -28,9 +28,11 @@ vi.mock('../lib/actions/bookings-actions.js', () => ({
     getParticipantForm: vi.fn(),
     createBooking: vi.fn(),
 }));
-vi.mock('../lib/wix-apis/query-services.js', () => ({
+vi.mock('../lib/wix-apis/query-services.js', async (importActual) => ({
+    ...(await importActual<typeof import('../lib/wix-apis/query-services.js')>()),
     queryBookingServices: vi.fn(),
     getBookingServiceById: vi.fn(),
+    getListedServiceById: vi.fn(),
 }));
 vi.mock('../lib/utils/booking-outcome.js', async (importOriginal) => {
     const original = await importOriginal<typeof import('../lib/utils/booking-outcome.js')>();
@@ -38,7 +40,7 @@ vi.mock('../lib/utils/booking-outcome.js', async (importOriginal) => {
 });
 
 import { createBooking, getParticipantForm, listSlots } from '../lib/actions/bookings-actions.js';
-import { getBookingServiceById } from '../lib/wix-apis/query-services.js';
+import { getListedServiceById } from '../lib/wix-apis/query-services.js';
 import { createWixBookingsService } from '../lib/services/create-wix-bookings-service.js';
 import { describeBookingError } from '../lib/utils/booking-outcome.js';
 import type { RawForm } from '@jay-framework/wix-forms';
@@ -67,7 +69,7 @@ const SLOT = {
 
 /** What the real server projection returns for this Get Form schema. */
 async function participantFormOf(form: RawForm, formId: string) {
-    vi.mocked(getBookingServiceById).mockResolvedValueOnce({ form: { id: formId } });
+    vi.mocked(getListedServiceById).mockResolvedValueOnce({ form: { id: formId } });
     const service = createWixBookingsService({} as never, {
         bookingAppId: 'app',
         staffResourceTypeId: '',

@@ -11,15 +11,18 @@
  *   'Please include the country code, starting with +.' even with `defaultPhoneCountry: US`.
  */
 
+import { QA_SERVICE_ID } from './support/service-ids.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../lib/wix-apis/create-booking.js', () => ({ createBookingRecord: vi.fn() }));
 vi.mock('../lib/wix-apis/create-booking-cart.js', () => ({ createBookingCart: vi.fn() }));
 vi.mock('../lib/wix-apis/calculate-cart.js', () => ({ calculateBookingCart: vi.fn() }));
 vi.mock('../lib/wix-apis/place-order.js', () => ({ placeBookingOrder: vi.fn() }));
-vi.mock('../lib/wix-apis/query-services.js', () => ({
+vi.mock('../lib/wix-apis/query-services.js', async (importActual) => ({
+    ...(await importActual<typeof import('../lib/wix-apis/query-services.js')>()),
     queryBookingServices: vi.fn(),
     getBookingServiceById: vi.fn(),
+    getListedServiceById: vi.fn(),
 }));
 
 import type { RawForm } from '@jay-framework/wix-forms';
@@ -27,7 +30,7 @@ import { createBookingRecord } from '../lib/wix-apis/create-booking.js';
 import { createBookingCart } from '../lib/wix-apis/create-booking-cart.js';
 import { calculateBookingCart } from '../lib/wix-apis/calculate-cart.js';
 import { placeBookingOrder } from '../lib/wix-apis/place-order.js';
-import { getBookingServiceById } from '../lib/wix-apis/query-services.js';
+import { getListedServiceById } from '../lib/wix-apis/query-services.js';
 import { createWixBookingsService } from '../lib/services/create-wix-bookings-service.js';
 import type { CreateBookingInput } from '../lib/types.js';
 import { formsReturning, QA_FORM_ID, rawFormFixture } from './support/form-kinds.js';
@@ -69,7 +72,7 @@ function newService() {
 
 function bookingInput(phone: string): CreateBookingInput {
     return {
-        serviceId: 'svc-qa',
+        serviceId: QA_SERVICE_ID,
         serviceType: 'APPOINTMENT',
         slot: { localStartDate: SLOT.localStartDate, localEndDate: SLOT.localEndDate },
         formValues: { ...PARTICIPANT, phone },
@@ -85,7 +88,7 @@ function postedFormSubmission() {
 beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    vi.mocked(getBookingServiceById).mockResolvedValue({
+    vi.mocked(getListedServiceById).mockResolvedValue({
         form: { id: QA_FORM_ID },
         payment: { options: { online: false, inPerson: true } },
     });

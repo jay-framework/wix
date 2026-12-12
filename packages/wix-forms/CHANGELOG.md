@@ -13,7 +13,17 @@
    `postalCode`); a form with a required address no longer shows "This form has a required field
    this site cannot show". Re-run `jay-stack agent-kit` and bind the parts (`rich-forms.md` §4c):
    the validator now **errors** on an address part without its input(s) (rule 6).
-3. **New validator rules: field `autocomplete`, `aria-invalid` and error linkage** (DL #60).
+3. **`wixForms.getFormSummary` is removed** (it has logged a one-time deprecation warning since
+   0.26.5, DL #51; that warning was not listed in this changelog). Also removed:
+   `WixFormsService.getFormSummaryFields`, `projectFormSummaryFields`, `validateFormSummaryField`,
+   `toPostedSummaryValues`, the `FormFieldSummaryView` type and the `./get-form-summary.jay-action`
+   export; `UnsupportedFieldView.required` is now `boolean` (`'unknown'` came only from the Summary
+   path). A request to the old action gets jay's `ACTION_NOT_FOUND` (404). **Migration:** for a
+   booking participant form use `wixBookings.getParticipantForm({ serviceId })` from
+   `@jay-framework/wix-bookings`; validate with `validateFormField` and post with `toPostedValues`.
+   For any other form, read the schema on the server with `WixFormsService.getRawForm(formId)`
+   (DL #67).
+4. **New validator rules: field `autocomplete`, `aria-invalid` and error linkage** (DL #72).
    Regenerate form contracts (`jay-stack agent-kit`): each visible field tag now carries
    `meta: { kind, target }`. New warnings may appear: `wix-forms/field-autocomplete` (a field
    with no token for its kind), `wix-forms/field-invalid-unbound` (`aria-invalid` not bound to
@@ -35,6 +45,7 @@
    reads Get Form and checks with `validateFormField`; it keeps this behaviour through the newly
    exported `phoneRulesOf` and `toPostedValues`, so a Phone field's own default country now also
    applies (it wins over `defaultPhoneCountry`, as on `wixForm` pages).
+   The Summary helpers named here are now removed (Breaking 3).
 2. **Blur-found field errors are announced through `statusMessage`.** When a visitor leaves a
    field invalid, the plugin clears `statusMessage` and writes the field's `error` text on the next
    task, so screen readers read it after the next field's name (a per-field live region updated as

@@ -1,9 +1,21 @@
 {
   "name": "@jay-framework/wix-data",
-  "version": "0.26.5",
+  "version": "0.26.10",
   "type": "module",
   "description": "Wix Data plugin for Jay Framework with dynamic contract generation",
   "license": "Apache-2.0",
+  "homepage": "https://jay-framework.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jay-framework/wix.git",
+    "directory": "packages/wix-data"
+  },
+  "bugs": "https://github.com/jay-framework/wix/issues",
+  "keywords": [
+    "jay",
+    "jay-stack",
+    "wix"
+  ],
   "main": "dist/index.js",
   "files": [
     "dist",
@@ -42,13 +54,13 @@
     "test": "vitest run --environment node"
   },
   "dependencies": {
-    "@jay-framework/component": "^0.26.5",
-    "@jay-framework/fullstack-component": "^0.26.5",
-    "@jay-framework/reactive": "^0.26.5",
-    "@jay-framework/runtime": "^0.26.5",
-    "@jay-framework/secure": "^0.26.5",
-    "@jay-framework/stack-client-runtime": "^0.26.5",
-    "@jay-framework/stack-server-runtime": "^0.26.5",
+    "@jay-framework/component": "^0.26.10",
+    "@jay-framework/fullstack-component": "^0.26.10",
+    "@jay-framework/reactive": "^0.26.10",
+    "@jay-framework/runtime": "^0.26.10",
+    "@jay-framework/secure": "^0.26.10",
+    "@jay-framework/stack-client-runtime": "^0.26.10",
+    "@jay-framework/stack-server-runtime": "^0.26.10",
     "@jay-framework/wix-server-client": "workspace:^",
     "@jay-framework/wix-utils": "workspace:^",
     "@wix/data": "^1.0.433",
@@ -59,9 +71,9 @@
     "@babel/core": "^7.23.7",
     "@babel/preset-env": "^7.23.8",
     "@babel/preset-typescript": "^7.23.3",
-    "@jay-framework/compiler-jay-stack": "^0.26.5",
-    "@jay-framework/jay-cli": "^0.26.5",
-    "@jay-framework/vite-plugin": "^0.26.5",
+    "@jay-framework/compiler-jay-stack": "^0.26.10",
+    "@jay-framework/jay-cli": "^0.26.10",
+    "@jay-framework/vite-plugin": "^0.26.10",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^20.11.0",
     "nodemon": "^3.0.3",

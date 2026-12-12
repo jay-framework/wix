@@ -45,11 +45,11 @@ describe('contractTagName', () => {
 });
 
 /**
- * DL #60 §1: each visible field carries `meta: { kind, target }` so the bindings validator knows
+ * DL #72 §1: each visible field carries `meta: { kind, target }` so the bindings validator knows
  * the field's kind and its raw Wix target (`first_name`, not the camelCased tag). Hidden fields
  * have no input and get no meta.
  */
-describe('field meta (DL #60)', () => {
+describe('field meta (DL #72)', () => {
     const firstName: FormFieldView = {
         target: 'first_name',
         label: 'First name',

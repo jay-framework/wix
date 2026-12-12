@@ -1,0 +1,11 @@
+{
+  "message": "Permission denied",
+  "details": {
+    "applicationError": {
+      "code": "FORBIDDEN",
+      "description": "Permission denied",
+      "data": { "permission": "SCOPE.PROMOTE.SEO.MANAGE-TXT-FILES" }
+    }
+  },
+  "serverErrorCode": 403
+}

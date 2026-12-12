@@ -24,7 +24,7 @@
  *     show no error.
  *  7. Address bindings (DL #52 rule 6): every part of an address field binds its input(s), and no
  *     ref names an unknown part or part child (`checkAddressBindings`).
- *  8. Field autocomplete, aria-invalid and error linkage (DL #60, `detectFieldA11yRules`): rule ids
+ *  8. Field autocomplete, aria-invalid and error linkage (DL #72, `detectFieldA11yRules`): rule ids
  *     `wix-forms/field-autocomplete`, `field-invalid-unbound`, `field-error-undescribed`.
  *
  * Best-effort: a page still importing the retired `contract="wix-form"` also

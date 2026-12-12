@@ -64,7 +64,7 @@ function valueTagLines(field: FormFieldView, child: string): string[] {
 /**
  * Build the `sub-contract` tag for a single visible form field, named after the
  * field's `target`. Its `meta` carries the field kind and raw Wix target for the bindings
- * validator (DL #60). Carries label/placeholder/value/required/error/invalid/errorRule plus
+ * validator (DL #72). Carries label/placeholder/value/required/error/invalid/errorRule plus
  * `input` and `control` interactive tags; options-bearing fields also get a
  * repeated `options` sub-contract.
  */

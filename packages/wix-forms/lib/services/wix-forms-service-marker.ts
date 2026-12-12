@@ -1,12 +1,6 @@
 import { createJayService } from '@jay-framework/fullstack-component';
 import type { WixFormsConfig } from '../config-loader.js';
-import type {
-    FieldValue,
-    FormFieldSummaryView,
-    FormFieldView,
-    ListedFormView,
-    ProjectedForm,
-} from '../types.js';
+import type { FieldValue, FormFieldView, ListedFormView, ProjectedForm } from '../types.js';
 import type { RawForm } from '../wix-apis/get-form.js';
 import type { AddressTemplates } from '../address/address-templates.js';
 import type { LearnedAddressFacts } from '../address/learned-address-facts.js';
@@ -59,8 +53,6 @@ export interface WixFormsService {
      * never throws for "no fields".
      */
     getRawForm(formId: string): Promise<RawForm>;
-    /** @deprecated Since DL #51: the Summary API has no `required`. Use `getRawForm`. */
-    getFormSummaryFields(formId?: string): Promise<ProjectedForm<FormFieldSummaryView>>;
     /**
      * Whether the public `submitForm` action accepts this canonical form id (DL #50): the
      * configured `formIds`, else the namespace's enabled forms. Rejects when the list cannot load.

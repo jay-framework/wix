@@ -552,11 +552,11 @@ describe('validateWixFormBindings — PHONE without PHONE_COUNTRY (DL#55 P1c war
 });
 
 /**
- * DL #60: field autocomplete, aria-invalid and error-linkage rules. Expected findings are written
+ * DL #72: field autocomplete, aria-invalid and error-linkage rules. Expected findings are written
  * from the design log (Design §3 message format), not from code runs. Each fixture is otherwise a
  * clean page, so the full finding list is compared.
  */
-describe('validateWixFormBindings — DL #60 field autocomplete, aria-invalid and error linkage', () => {
+describe('validateWixFormBindings — DL #72 field autocomplete, aria-invalid and error linkage', () => {
     const FIELD_CHANNELS = [
         'label',
         'placeholder',
@@ -584,7 +584,7 @@ describe('validateWixFormBindings — DL #60 field autocomplete, aria-invalid an
         'subdivision',
         'postalCode',
     ];
-    const DL60_TAGS = [
+    const DL72_TAGS = [
         field('firstName', { kind: 'text', target: 'first_name' }),
         field('lastName', { kind: 'text', target: 'last_name' }),
         field('email', { kind: 'email', target: 'email' }),
@@ -616,7 +616,7 @@ describe('validateWixFormBindings — DL #60 field autocomplete, aria-invalid an
             ...ADDRESS_PARTS_TAGS.map((part) => ({ tag: part })),
         ],
     };
-    const dl60Import = (tags: object[] = DL60_TAGS) => ({
+    const dl72Import = (tags: object[] = DL72_TAGS) => ({
         key: 'contact',
         contractName: 'form/contact',
         contract: { name: 'ContactForm', tags: tags as any },
@@ -630,8 +630,8 @@ describe('validateWixFormBindings — DL #60 field autocomplete, aria-invalid an
         name: string,
         options: { tags?: object[]; overrides?: Record<string, boolean> } = {},
     ) {
-        const html = await readFile(path.join(fixturesDir, 'dl60-field-a11y', name), 'utf-8');
-        const ctx = contextWith(html, [dl60Import(options.tags)]);
+        const html = await readFile(path.join(fixturesDir, 'dl72-field-a11y', name), 'utf-8');
+        const ctx = contextWith(html, [dl72Import(options.tags)]);
         if (options.overrides) ctx.validationOverrides = { 'wix-forms': options.overrides };
         return validateWixFormBindings(ctx);
     }
@@ -689,14 +689,14 @@ describe('validateWixFormBindings — DL #60 field autocomplete, aria-invalid an
         });
 
         /**
-         * Found at the QA testbed (DL #60 V1): Wix suffixes generated field keys, so a real
+         * Found at the QA testbed (DL #72 V1): Wix suffixes generated field keys, so a real
          * first-name field's target is `first_name_5820`, not `first_name`.
          * Expected: the suffixed target maps to given-name like the bare one.
          */
         it('should suggest given-name for a suffixed first_name_<hex> target', async () => {
             const tags = [
                 field('firstName', { kind: 'text', target: 'first_name_5820' }),
-                ...DL60_TAGS.slice(1),
+                ...DL72_TAGS.slice(1),
             ];
             expect(
                 (await findingsFor('first-name-no-autocomplete.jay-html.fragment', { tags })).map(

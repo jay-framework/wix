@@ -1,9 +1,7 @@
 import type { RawForm, RawFormField } from '../wix-apis/get-form.js';
-import type { FormSummaryField } from '../wix-apis/get-form-summary.js';
 import type {
     FieldValue,
     FormFieldInputType,
-    FormFieldSummaryView,
     FormFieldView,
     ProjectedForm,
     UnsupportedFieldView,
@@ -32,8 +30,6 @@ import {
     validateAddressValue,
     withLearnedFacts,
 } from '../address/address-value.js';
-
-const SUMMARY_FIELD_TYPES = new Set(['STRING', 'EMAIL', 'PHONE', 'NUMBER', 'URL']);
 
 /** Site-level options for projecting a form for submission (DL#55 P1c). */
 export interface ProjectionOptions {
@@ -231,64 +227,6 @@ export function unsupportedFieldOf(key: FieldKey): UnsupportedFieldView {
     };
 }
 
-/**
- * @deprecated Since DL #51 (Phase 1b): the Summary API has no `required`; bookings reads Get Form.
- * Kept types are rendered as before; any other targeted field is listed as unsupported.
- */
-export function projectFormSummaryFields(
-    fields: FormSummaryField[] | undefined,
-    { defaultPhoneCountry }: ProjectionOptions = {},
-): ProjectedForm<FormFieldSummaryView> {
-    const projected: ProjectedForm<FormFieldSummaryView> = { fields: [], unsupportedFields: [] };
-    for (const field of fields ?? []) {
-        if (field.deleted || !field.target) continue;
-        const label = field.label ?? field.target;
-        if (field.type && SUMMARY_FIELD_TYPES.has(field.type)) {
-            projected.fields.push({
-                target: field.target,
-                label,
-                type: field.type as FormFieldSummaryView['type'],
-                required: Boolean(field.required),
-                ...(field.type === 'PHONE' && defaultPhoneCountry
-                    ? { phone: { defaultCountry: defaultPhoneCountry } }
-                    : {}),
-            });
-        } else {
-            projected.unsupportedFields.push({
-                target: field.target,
-                label,
-                wixKind: field.type ?? '?',
-                required: 'unknown',
-            });
-        }
-    }
-    return projected;
-}
-
-/** @deprecated Since DL #51 (Phase 1b): use `validateFormField`. */
-export function validateFormSummaryField(field: FormFieldSummaryView, value: string): string {
-    const trimmed = (value ?? '').trim();
-    if (field.required && !trimmed) {
-        return `${field.label} is required.`;
-    }
-    if (!trimmed) {
-        return '';
-    }
-    if (field.type === 'EMAIL' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-        return 'Please enter a valid email address.';
-    }
-    if (field.type === 'URL' && !/^https?:\/\/.+/.test(trimmed)) {
-        return 'Please enter a valid URL.';
-    }
-    if (field.type === 'PHONE') {
-        return summaryPhoneMessage(field, trimmed);
-    }
-    if (field.type === 'NUMBER' && !/^-?\d+(\.\d+)?$/.test(trimmed)) {
-        return 'Please enter a valid number.';
-    }
-    return '';
-}
-
 /** The default (English) message of the first built-in rule `value` fails; '' when valid. */
 export function validateFormField(field: FormFieldView, value: FieldValue): string {
     return checkFormField(field, value).message;
@@ -370,15 +308,6 @@ export function defaultFieldMessage(rule: FieldRule, field: FormFieldView): stri
 }
 
 const INVALID_PHONE_MESSAGE = 'Please enter a valid phone number.';
-
-/** Bookings participant phones are judged by the same `checkPhone` as forms (DL #58). */
-function summaryPhoneMessage(field: FormFieldSummaryView, trimmed: string): string {
-    const phone = checkPhone(trimmed, field.phone);
-    if (phone.rule === FieldRule.PHONE) return INVALID_PHONE_MESSAGE;
-    if (phone.rule === FieldRule.PHONE_COUNTRY)
-        return phoneCountryMessage(field.phone?.allowedCountries);
-    return '';
-}
 
 function phoneCountryMessage(allowedCountries: string[] | undefined): string {
     if (!allowedCountries?.length) return 'Please include the country code, starting with +.';

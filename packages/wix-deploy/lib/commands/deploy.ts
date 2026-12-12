@@ -87,6 +87,7 @@ export const deploy = makeCliCommand('deploy')
 
         if (!uploadResult?.success) ctx.error('[deploy] Backend data upload failed');
         if (!deployResult?.success) ctx.error('[deploy] BaaS deployment failed');
+        for (const warning of txtResult?.warnings ?? []) ctx.warn(`[deploy]   txt  | ${warning}`);
         if (!txtResult?.success) {
             ctx.warn('[deploy] Some txt files failed to sync (non-fatal):');
             for (const error of txtResult?.errors ?? []) ctx.warn(`[deploy]   txt  | ${error}`);

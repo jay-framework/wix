@@ -2,13 +2,12 @@ Wix Forms plugin setup — dynamic per-form contracts and the shared form schema
 
 ## What wix-forms provides
 
-Per-form headless contracts (one per Wix form) and two server actions:
+Per-form headless contracts (one per Wix form), the form schema service and one server action:
 
 - **form/&lt;slug&gt;** — one contract generated per Wix form at agent-kit time, with
   tags named after that form's fields. See `per-form-contracts.md` and
   `user-visible-messages.md` (Wix vs plugin copy, success/i18n).
 - **`WixFormsService.getRawForm(formId)`** — the full Get Form schema, for other plugins (wix-bookings reads its participant form with it). Classify its fields with `readFieldKey` / `classifyFormField` (exported), which list what this version cannot show
-- **getFormSummary** — **deprecated** (removed in the next minor): flat field summaries without `required`
 - **submitForm** — submits form values to Wix Forms. If you call it yourself (not through the `wixForm` component), `await ensureSessionFresh()` from `@jay-framework/wix-server-client/client` first: a submit without the session cookie is refused
 - **`WixFormsService.isSubmittableForm(formId)`** — the same allowlist check `submitForm` runs. It expects the canonical id, the form GUID in lowercase: trim and lowercase project input first, or a differently cased id reads as not submittable.
 
@@ -110,14 +109,6 @@ server-side submit hook (verify the caller, write your own record, redirect) —
 `wix-bookings` loads participant fields with its own query `wixBookings.getParticipantForm({ serviceId })`,
 which reads Get Form through `WixFormsService.getRawForm` — it does **not** use the `wix-form` UI on `/book`.
 `required` is Wix's real flag, and a required field bookings cannot show disables booking (`FORM_UNSUPPORTED`).
-
-**`getFormSummary` is deprecated** (removed in the next minor; the server warns once when it is called):
-
-- The Form Summary API has no `required`, so every field reads `required: false`.
-- Only text-like fields are returned (string, email, phone, number, URL); others are now listed in
-  `unsupportedFields` (`required: "unknown"`) instead of being dropped silently.
-- An invalid or missing `formId` is refused with an `ActionError` `INVALID_INPUT` (a 4xx),
-  before any Wix call.
 
 ## Config reference
 
