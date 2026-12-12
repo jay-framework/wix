@@ -330,3 +330,13 @@ Review found that any `<input>` with a password segment in its `ref`/`name`/`id`
 ## Follow-up (2026-12-12): validators never throw on unreadable input
 
 jay-stack reports a thrown validator as an error, so `validate` went red with an unclear message. Two cases threw: a `.ts` file that is listed but cannot be read (a symlink to a missing file threw ENOENT in `find-auth-pages.ts`), and a `.jay` with malformed YAML (`load-validation-suppressions.ts` threw a YAMLException). Now an unreadable source file parses as empty, so it is skipped and every other finding is still reported. A malformed `.jay` counts as no suppressions and the default pages dir, matching jay core, which only warns. Each case was reproduced first by a named test that copies `secret-in-storage/` to a temp dir (git cannot hold the broken symlink). Tests: 33/33.
+
+## Follow-up (2026-12-12): password-field allowlist, safe file-system reads, missing body
+
+Second review round found three more cases.
+
+- **Email input named like a password.** The non-text deny-list missed `email`, `tel`, `number`, `date`, `url`, `search` and the like, so a login form with `<input type="email" ref="resetPasswordEmail">` got `password-type` and `autocomplete-role` errors. Detection is now an allowlist: a password segment in `ref`/`name`/`id` marks a password field only when the type is `password`, `text`, absent or bound. Any other explicit type is not a password field. `near-miss/` gained the email input; a named test covers the login form.
+- **Odd file-system entries.** A `.jay` that is a directory threw EISDIR in both validators; a `devServer.pagesBase` that points at a file threw ENOTDIR, and an unreadable directory threw EACCES, from `readdirSync` in `find-auth-pages.ts`. Every `readFileSync`, `readdirSync` and `statSync` in these validators now goes through `lib/validators/safe-fs.ts`, which treats an entry it cannot read as absent (or as an empty directory). Everything else is still reported.
+- **Missing body.** A page context without `body` threw in `collectInputs`. The page validator now returns no findings.
+
+Each case was reproduced first by a named test (the file-system cases build their input in a temp dir) and confirmed red before the fix. The guide's `password-type` section describes the allowlist. Tests: 38/38.

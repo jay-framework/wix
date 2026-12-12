@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import type * as TypeScript from 'typescript';
 import { loadTypeScript, type TypeScriptApi } from './load-typescript';
 import { loadJayConfigForCredentials } from './load-validation-suppressions';
+import { modifiedTimeOrUndefined, readDirEntries, readTextOrUndefined } from './safe-fs';
 
 /**
  * Finds the pages that log members in or register them, by reading page TS (Design Log #74 →
@@ -355,18 +356,13 @@ function resolveModuleFile(base: string): string | undefined {
     return candidates.find((file) => TS_FILE.test(file) && fs.existsSync(file));
 }
 
-/** A validator must never throw, so an unreadable file (e.g. a broken symlink) parses as empty. */
+/** An unreadable file (e.g. a broken symlink) parses as empty. */
 function readSourceText(file: string): string {
-    try {
-        return fs.readFileSync(file, 'utf8');
-    } catch {
-        return '';
-    }
+    return readTextOrUndefined(file) ?? '';
 }
 
 function listTsFiles(dir: string): string[] {
-    if (!fs.existsSync(dir)) return [];
-    return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    return readDirEntries(dir).flatMap((entry) => {
         if (entry.name === 'node_modules') return [];
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) return listTsFiles(full);
@@ -377,6 +373,6 @@ function listTsFiles(dir: string): string[] {
 function fingerprint(files: string[]): string {
     return [...new Set(files)]
         .sort()
-        .map((file) => `${file}:${fs.existsSync(file) ? fs.statSync(file).mtimeMs : 'missing'}`)
+        .map((file) => `${file}:${modifiedTimeOrUndefined(file) ?? 'missing'}`)
         .join('|');
 }

@@ -14,6 +14,7 @@
       <input name="rememberPassword" type="checkbox" />
       <input name="password_reset_token" type="hidden" value="t" />
       <input name="submitPassword" type="submit" value="Go" />
+      <input ref="resetPasswordEmail" type="email" autocomplete="email" />
       <button type="submit">Sign up</button>
     </form>
   </body>

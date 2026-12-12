@@ -21,7 +21,7 @@ import { TypeScriptMissingError } from './load-typescript';
  */
 export const validateCredentialsPage: JayHtmlValidatorFn = async (ctx) => {
     const calls = await authCallsOfPage(ctx);
-    if (!calls) return [];
+    if (!calls || !ctx.body) return [];
     const isSuppressed = pageSuppressions(ctx);
     const fields = collectInputs(ctx.body);
     const passwordFields = fields.filter((field) => field.isPassword);
@@ -86,25 +86,17 @@ function collectInputs(root: any): InputField[] {
     return fields;
 }
 
-/** Input types that render a control, not a text box, so they can never hold a typed password. */
-const NON_TEXT_INPUT_TYPES = new Set([
-    'checkbox',
-    'radio',
-    'hidden',
-    'submit',
-    'button',
-    'reset',
-    'image',
-    'file',
-    'range',
-    'color',
-]);
+/**
+ * Types a password-named input may have and still be a (mistyped) password field. Any other
+ * explicit type (email, tel, checkbox, hidden, ...) means the input holds something else.
+ */
+const TYPES_THAT_MAY_HOLD_A_PASSWORD = new Set(['password', 'text']);
 
 function isPasswordField(type: InputField['type'], names: string[]): boolean {
     if (typeof type === 'string' && type.toLowerCase() === 'password') return true;
-    const canHoldPassword =
-        typeof type !== 'string' || !NON_TEXT_INPUT_TYPES.has(type.toLowerCase());
-    return canHoldPassword && names.some((name) => isPasswordName(name));
+    const mayHoldPassword =
+        typeof type !== 'string' || TYPES_THAT_MAY_HOLD_A_PASSWORD.has(type.toLowerCase());
+    return mayHoldPassword && names.some((name) => isPasswordName(name));
 }
 
 /** Walks plain elements (forEach/if included); nested component tags are not entered. */

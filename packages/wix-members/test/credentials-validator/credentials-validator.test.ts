@@ -29,6 +29,11 @@ interface RawFinding {
     message: string;
 }
 
+const SECRET_IN_STORAGE_FINDINGS: ComparableFinding[] = [
+    { file: 'src/lib/remember.ts', severity: 'error', rule: 'secret-in-storage' },
+    { file: 'src/lib/remember.ts', severity: 'error', rule: 'secret-in-storage' },
+];
+
 describe('credential lifecycle validators', () => {
     const fixtureNames = fs
         .readdirSync(FIXTURES)
@@ -60,6 +65,44 @@ describe('credential lifecycle validators', () => {
      * Expected: no findings for inputs whose type cannot hold a password (checkbox, hidden, submit).
      * Actual: password-type and autocomplete-role errors on each of them.
      */
+    /**
+     * Bug: a password-named input with an explicit non-password type such as email (a
+     * "reset password" email field) counted as a password field, because detection used a
+     * deny-list of non-text types that missed email, tel, number and similar.
+     * Found in: review of the credential lifecycle validators (Design Log #74, second follow-up).
+     * Expected: no findings for a login form with an email field ref="resetPasswordEmail".
+     * Actual: password-type and autocomplete-role errors on that field.
+     */
+    it('does not treat a password-named email input as a password field', async () => {
+        const projectRoot = path.join(FIXTURES, 'clean');
+        const body = parse(
+            '<form><input type="email" ref="email" autocomplete="username">' +
+                '<input type="password" ref="password" autocomplete="current-password">' +
+                '<input type="email" ref="resetPasswordEmail" autocomplete="email"></form>',
+        );
+        const findings = await validateCredentialsPage({
+            ...pageContext(projectRoot, 'src/pages/login/page.jay-html'),
+            body,
+        });
+        expect(findings).toEqual([]);
+    });
+
+    /**
+     * Bug: a page context without a body made the page validator throw a TypeError in
+     * collectInputs while reading node.childNodes.
+     * Found in: review of the credential lifecycle validators (Design Log #74, second follow-up).
+     * Expected: no findings and no throw.
+     * Actual: validateCredentialsPage rejects with a TypeError.
+     */
+    it('returns no findings when the page body is missing', async () => {
+        const projectRoot = path.join(FIXTURES, 'clean');
+        const findings = await validateCredentialsPage({
+            ...pageContext(projectRoot, 'src/pages/login/page.jay-html'),
+            body: undefined as any,
+        });
+        expect(findings).toEqual([]);
+    });
+
     it('ignores password-named inputs whose type cannot hold a password', async () => {
         const findings = await runFixture(path.join(FIXTURES, 'near-miss'));
         const nonPasswordInputs = [
@@ -67,6 +110,7 @@ describe('credential lifecycle validators', () => {
             'rememberPassword',
             'password_reset_token',
             'submitPassword',
+            'resetPasswordEmail',
         ];
         const flagged = findings.filter((finding) =>
             nonPasswordInputs.some((name) => finding.message.includes(`"${name}"`)),
@@ -75,10 +119,6 @@ describe('credential lifecycle validators', () => {
     });
 
     describe('when the project has unreadable files', () => {
-        const SECRET_IN_STORAGE_FINDINGS: ComparableFinding[] = [
-            { file: 'src/lib/remember.ts', severity: 'error', rule: 'secret-in-storage' },
-            { file: 'src/lib/remember.ts', severity: 'error', rule: 'secret-in-storage' },
-        ];
         const tempRoots: string[] = [];
         afterEach(() => {
             for (const dir of tempRoots.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
@@ -123,6 +163,76 @@ describe('credential lifecycle validators', () => {
             const findings = await runFixture(projectRoot);
             expect(sortFindings(findings.map(toComparable))).toEqual(SECRET_IN_STORAGE_FINDINGS);
         });
+    });
+
+    describe('when the file system has unexpected entries', () => {
+        const tempRoots: string[] = [];
+        afterEach(() => {
+            for (const dir of tempRoots.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
+        });
+
+        function copyFixtureToTemp(name: string): string {
+            const dir = fs.mkdtempSync(path.join(os.tmpdir(), `wix-members-${name}-`));
+            tempRoots.push(dir);
+            fs.cpSync(path.join(FIXTURES, name), dir, { recursive: true });
+            return dir;
+        }
+
+        /**
+         * Bug: a `.jay` that is a directory made both validators throw EISDIR.
+         * Found in: review of the credential lifecycle validators (Design Log #74, second follow-up).
+         * Expected: the `.jay` counts as absent and every finding is still reported.
+         * Actual: validateCredentialsPage and validateCredentialsProject reject with EISDIR.
+         */
+        it('treats a .jay directory as no config', async () => {
+            const projectRoot = copyFixtureToTemp('password-type');
+            fs.mkdirSync(path.join(projectRoot, '.jay'));
+            const expected = JSON.parse(
+                fs.readFileSync(path.join(projectRoot, 'expected-findings.json'), 'utf8'),
+            );
+            const findings = await runFixture(projectRoot);
+            expect(sortFindings(findings.map(toComparable))).toEqual(sortFindings(expected));
+        });
+
+        /**
+         * Bug: a `.jay` devServer.pagesBase pointing at a file made readdirSync throw ENOTDIR.
+         * Found in: review of the credential lifecycle validators (Design Log #74, second follow-up).
+         * Expected: the pages dir counts as empty, so no page is scanned and no finding is reported.
+         * Actual: validateCredentialsProject rejects with ENOTDIR.
+         */
+        it('treats a pagesBase that is a file as an empty pages dir', async () => {
+            const projectRoot = copyFixtureToTemp('password-type');
+            fs.writeFileSync(
+                path.join(projectRoot, '.jay'),
+                'devServer:\n  pagesBase: notes.txt\n',
+            );
+            fs.writeFileSync(path.join(projectRoot, 'notes.txt'), 'not a dir');
+            expect(await validateCredentialsProject({ projectRoot })).toEqual([]);
+        });
+
+        /**
+         * Bug: an unreadable directory made readdirSync throw EACCES.
+         * Found in: review of the credential lifecycle validators (Design Log #74, second follow-up).
+         * Expected: the unreadable directory counts as empty and every other finding is reported.
+         * Actual: validateCredentialsProject rejects with EACCES.
+         */
+        it.skipIf(process.getuid?.() === 0)(
+            'skips an unreadable directory and still reports the other findings',
+            async () => {
+                const projectRoot = copyFixtureToTemp('secret-in-storage');
+                const locked = path.join(projectRoot, 'src/locked');
+                fs.mkdirSync(locked);
+                fs.chmodSync(locked, 0o000);
+                try {
+                    const findings = await validateCredentialsProject({ projectRoot });
+                    expect(findings.map((f) => toComparable(f as RawFinding))).toEqual(
+                        SECRET_IN_STORAGE_FINDINGS,
+                    );
+                } finally {
+                    fs.chmodSync(locked, 0o700);
+                }
+            },
+        );
     });
 
     describe('when cwd is not the project root', () => {

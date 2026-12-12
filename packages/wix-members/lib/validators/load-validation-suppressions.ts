@@ -1,7 +1,7 @@
-import * as fs from 'node:fs';
 import * as path from 'node:path';
 import yaml from 'js-yaml';
 import { PLUGIN_KEY } from './credential-rules';
+import { readTextOrUndefined } from './safe-fs';
 
 const DEFAULT_PAGES_BASE = 'src/pages';
 
@@ -25,9 +25,9 @@ export function loadJayConfigForCredentials(projectRoot: string): JayConfigForCr
 }
 
 function readJayConfig(projectRoot: string): any {
-    const file = path.join(projectRoot, '.jay');
-    if (!fs.existsSync(file)) return undefined;
-    const parsed = parseYamlOrUndefined(fs.readFileSync(file, 'utf8'));
+    const text = readTextOrUndefined(path.join(projectRoot, '.jay'));
+    if (text === undefined) return undefined;
+    const parsed = parseYamlOrUndefined(text);
     return parsed && typeof parsed === 'object' ? parsed : undefined;
 }
 
