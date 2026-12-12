@@ -27,7 +27,6 @@ function serviceWith(forms: ListedFormView[]): WixFormsService {
         listFormsForContracts: async () => forms,
         getFormFields: async () => ({ fields: [], unsupportedFields: [] }),
         getRawForm: async () => ({}),
-        getFormSummaryFields: async () => ({ fields: [], unsupportedFields: [] }),
         isSubmittableForm: async () => true,
         createSubmission: async () => {},
         addressTemplates: async () => ({}),

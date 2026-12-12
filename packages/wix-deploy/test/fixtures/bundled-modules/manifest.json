@@ -1,0 +1,30 @@
+{
+  "routes": [
+    {
+      "pattern": "",
+      "serverElementPath": "pre-rendered/route.server-element.js",
+      "serverModule": "server/pages/home.js",
+      "markdownElementPath": "pre-rendered/route.markdown-element.js"
+    },
+    {
+      "pattern": "/docs/[slug]",
+      "serverElementPath": "pre-rendered/docs/[slug]/route.server-element.js",
+      "serverModule": "",
+      "markdownElementPath": "pre-rendered/docs/[slug]/route.markdown-element.js"
+    },
+    {
+      "pattern": "/legacy",
+      "serverElementPath": "pre-rendered/legacy/route.server-element.js",
+      "serverModule": "server/pages/home.js"
+    }
+  ],
+  "errorPages": {
+    "404": {
+      "serverElementPath": "pre-rendered/_errors/404/route.server-element.js",
+      "markdownElementPath": "pre-rendered/_errors/404/route.markdown-element.js"
+    },
+    "5xx": {
+      "serverElementPath": "pre-rendered/_errors/5xx/route.server-element.js"
+    }
+  }
+}

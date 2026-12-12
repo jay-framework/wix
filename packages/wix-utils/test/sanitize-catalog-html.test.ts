@@ -1,6 +1,6 @@
 /**
  * Catalog HTML (product descriptions) is external input rendered raw through `html-string`.
- * Expected outputs follow the sanitizer settings in Design Log #62.
+ * Expected outputs follow the sanitizer settings in Design Log #73.
  */
 import { describe, expect, it } from 'vitest';
 import { htmlToPlainText, sanitizeCatalogHtml } from '../lib/sanitize-catalog-html';

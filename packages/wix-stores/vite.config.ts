@@ -27,7 +27,7 @@ export default defineConfig(({ isSsrBuild }) => ({
         },
         rollupOptions: {
             external: [
-                // server-only sanitizer subpath; resolved from wix-utils at runtime (DL #62)
+                // server-only sanitizer subpath; resolved from wix-utils at runtime (DL #73)
                 '@jay-framework/wix-utils/sanitize',
                 /^@jay-framework\/compiler-/,
                 '@jay-framework/component',

@@ -6,10 +6,6 @@ vi.mock('@jay-framework/stack-server-runtime', () => ({
     registerService: vi.fn(),
 }));
 
-vi.mock('../lib/wix-apis/get-form-summary.js', () => ({
-    getFormSummary: vi.fn(),
-}));
-
 vi.mock('../lib/wix-apis/list-forms.js', () => ({
     listForms: vi.fn(),
 }));
@@ -18,7 +14,6 @@ vi.mock('../lib/wix-apis/get-form.js', () => ({
     getFormSchema: vi.fn(),
 }));
 
-import { getFormSummary } from '../lib/wix-apis/get-form-summary.js';
 import { listForms } from '../lib/wix-apis/list-forms.js';
 import { getFormSchema } from '../lib/wix-apis/get-form.js';
 import { fixtureTemplates } from './support/address-fixtures.js';
@@ -26,9 +21,8 @@ import { AddressLayoutsUnavailableError } from '../lib/address/address-templates
 import { provideWixFormsService } from '../lib/services/wix-forms-service.js';
 import { generator as formContractGenerator } from '../lib/generators/form-contract-generator.js';
 import { LAYOUT_PARTS } from '../lib/address/address-types.js';
-import { fixtureField, formSummaryFixture, rawFormFixture } from './support/form-kinds.js';
+import { fixtureField, rawFormFixture } from './support/form-kinds.js';
 
-const mockGetFormSummary = vi.mocked(getFormSummary);
 const mockListForms = vi.mocked(listForms);
 const mockGetFormSchema = vi.mocked(getFormSchema);
 const FORM_ID = '3f2a9c1e-5b7d-4e8f-9a0b-1c2d3e4f5a6b';
@@ -112,65 +106,6 @@ describe('WixFormsService.listForms', () => {
         expect(first[0]?.id).toBe('form-1');
         expect(second).toBe(first);
         expect(mockListForms).toHaveBeenCalledTimes(1);
-    });
-});
-
-describe('WixFormsService.getFormSummaryFields', () => {
-    beforeEach(() => {
-        mockGetFormSummary.mockReset();
-    });
-
-    it('should throw when formId is missing', async () => {
-        const service = provideWixFormsService(mockClient, testConfig);
-
-        await expect(service.getFormSummaryFields('')).rejects.toThrow(
-            'This booking service has no participant form configured in Wix.',
-        );
-        expect(mockGetFormSummary).not.toHaveBeenCalled();
-    });
-
-    it('should throw when Wix returns no fields at all', async () => {
-        mockGetFormSummary.mockResolvedValueOnce({ formSummary: { fields: [] } });
-        const service = provideWixFormsService(mockClient, testConfig);
-
-        await expect(service.getFormSummaryFields('form-1')).rejects.toThrow(
-            'Could not load participant form fields from Wix.',
-        );
-    });
-
-    it('should not throw when only unsupported fields are returned', async () => {
-        vi.spyOn(console, 'warn').mockImplementation(() => {});
-        mockGetFormSummary.mockResolvedValueOnce({
-            formSummary: { fields: [{ target: 'photo', label: 'Photo', type: 'FILE' }] },
-        });
-        const service = provideWixFormsService(mockClient, testConfig);
-
-        await expect(service.getFormSummaryFields('form-1')).resolves.toEqual({
-            fields: [],
-            unsupportedFields: [
-                { target: 'photo', label: 'Photo', wixKind: 'FILE', required: 'unknown' },
-            ],
-        });
-        vi.restoreAllMocks();
-    });
-
-    /** DL #51 §1: the dropped fields are logged once per form id, never silently lost. */
-    it('should log the unsupported summary fields once per form id', async () => {
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        mockGetFormSummary.mockResolvedValue(formSummaryFixture());
-        const service = provideWixFormsService(mockClient, testConfig);
-
-        await service.getFormSummaryFields('form-1');
-        await service.getFormSummaryFields('form-1');
-
-        expect(
-            warn.mock.calls.filter(([message]) => /not supported/.test(String(message))),
-        ).toEqual([
-            [
-                '[wix-forms] Form form-1: fields not supported and not returned: Multi-line address (MULTILINE_ADDRESS).',
-            ],
-        ]);
-        vi.restoreAllMocks();
     });
 });
 

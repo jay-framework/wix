@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Catalog HTML is external input; Jay renders `html-string` raw (Design Log #62).
+ * Catalog HTML is external input; Jay renders `html-string` raw (Design Log #73).
  * Expected: the slow render sanitizes description + info-section HTML, and the SEO meta
  * description is plain text.
  */
@@ -53,7 +53,10 @@ const wixStores = {
 };
 
 async function renderSlow() {
-    const result: any = await productPage.slowlyRender({ slug: 'shoe' } as any, wixStores as any);
+    const result: any = await (productPage as any).slowlyRender(
+        { slug: 'shoe' } as any,
+        wixStores as any,
+    );
     expect(result.kind).not.toBe('ClientError');
     return result;
 }

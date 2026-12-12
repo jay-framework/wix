@@ -7,15 +7,13 @@ import {
     checkFormField,
     defaultFieldMessage,
     projectFormFields,
-    projectFormSummaryFields,
     requiredUntargetedLabels,
     validateFormField,
-    validateFormSummaryField,
 } from '../lib/utils/project-form-fields.js';
 import type { FieldValue, FormFieldView } from '../lib/types.js';
 import { FieldRule } from '../lib/components/field-rule.js';
 import type { RawForm } from '../lib/wix-apis/get-form.js';
-import { fixtureField, formSummaryFixture, rawFormFixture } from './support/form-kinds.js';
+import { fixtureField, rawFormFixture } from './support/form-kinds.js';
 import { fixtureTemplates, requiredAddressFacts, specOf } from './support/address-fixtures.js';
 
 const withTemplates = { addressTemplates: fixtureTemplates(), warn: () => {} };
@@ -175,100 +173,6 @@ describe('requiredUntargetedLabels', () => {
         delete form.formFields!.find((field) => field.inputOptions?.target === 'country')!
             .inputOptions!.target;
         expect(requiredUntargetedLabels(form)).toEqual(['Email']);
-    });
-});
-
-describe('projectFormSummaryFields', () => {
-    /**
-     * DL #51 test 1. Bug: the summary filter silently dropped the required address.
-     * Found in: QA 2026-11-10 (booking form bbb199c4, Problem 1).
-     * Expected: the address is listed as unsupported, with `required: 'unknown'` (the Summary
-     * API carries no `required`, Q13).
-     */
-    it('should list the Multi-line address of booking-form-summary.json as unsupported', () => {
-        expect(projectFormSummaryFields(formSummaryFixture().formSummary?.fields)).toEqual({
-            fields: [
-                { target: 'first_name', label: 'First name', type: 'STRING', required: false },
-                { target: 'last_name', label: 'Last name', type: 'STRING', required: false },
-                { target: 'email', label: 'Email', type: 'EMAIL', required: false },
-                { target: 'phone', label: 'Phone', type: 'PHONE', required: false },
-                {
-                    target: 'add_your_message',
-                    label: 'Add your message',
-                    type: 'STRING',
-                    required: false,
-                },
-            ],
-            unsupportedFields: [
-                {
-                    target: 'address',
-                    label: 'Multi-line address',
-                    wixKind: 'MULTILINE_ADDRESS',
-                    required: 'unknown',
-                },
-            ],
-        });
-    });
-
-    it('should drop deleted and untargeted summary fields', () => {
-        expect(
-            projectFormSummaryFields([
-                { target: 'removed', label: 'Removed', type: 'STRING', deleted: true },
-                { id: 'no-target', label: 'No target', type: 'STRING' },
-                { target: 'photo', label: 'Photo', type: 'FILE' },
-            ]),
-        ).toEqual({
-            fields: [],
-            unsupportedFields: [
-                { target: 'photo', label: 'Photo', wixKind: 'FILE', required: 'unknown' },
-            ],
-        });
-    });
-
-    it('should return empty lists when input has no fields', () => {
-        expect(projectFormSummaryFields([])).toEqual({ fields: [], unsupportedFields: [] });
-        expect(projectFormSummaryFields(undefined)).toEqual({ fields: [], unsupportedFields: [] });
-    });
-});
-
-describe('validateFormSummaryField', () => {
-    it('should require non-empty values for required summary fields', () => {
-        expect(
-            validateFormSummaryField(
-                {
-                    target: 'first_name',
-                    label: 'First Name',
-                    type: 'STRING',
-                    required: true,
-                },
-                '',
-            ),
-        ).toBe('First Name is required.');
-    });
-
-    it('should validate email summary fields', () => {
-        expect(
-            validateFormSummaryField(
-                {
-                    target: 'email',
-                    label: 'Email',
-                    type: 'EMAIL',
-                    required: true,
-                },
-                'not-an-email',
-            ),
-        ).toBe('Please enter a valid email address.');
-        expect(
-            validateFormSummaryField(
-                {
-                    target: 'email',
-                    label: 'Email',
-                    type: 'EMAIL',
-                    required: true,
-                },
-                'user@example.com',
-            ),
-        ).toBe('');
     });
 });
 

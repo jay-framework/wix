@@ -1,6 +1,6 @@
 /**
  * Server-only: sanitizes merchant-authored catalog HTML before it enters an `html-string`
- * ViewState field (Design Log #62). Imported through `@jay-framework/wix-utils/sanitize`
+ * ViewState field (Design Log #73). Imported through `@jay-framework/wix-utils/sanitize`
  * from slow-render code only, so `sanitize-html` stays out of client bundles.
  */
 import sanitizeHtml from 'sanitize-html';
@@ -38,7 +38,7 @@ const LINK_REL_WHEN_TARGET = 'noopener noreferrer';
 
 /**
  * A link that opens a new browsing context gets `rel="noopener noreferrer"`.
- * The forced value replaces any merchant `rel` (e.g. `nofollow`) — accepted in DL #62.
+ * The forced value replaces any merchant `rel` (e.g. `nofollow`) — accepted in DL #73.
  */
 const addNoopenerWhenTarget: sanitizeHtml.Transformer = (tagName, attribs) => {
     if (!attribs.target) return { tagName, attribs };

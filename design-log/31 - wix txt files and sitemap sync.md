@@ -342,3 +342,9 @@ After a real deploy, Wix consumed `/_wix/pages.json` and generated a proper site
 ```
 
 Wix wraps our page inventory in its own sitemap index + `pages-sitemap.xml`, adds `<lastmod>`, and serves it at `/sitemap.xml` — exactly the desired outcome. All criteria met.
+
+## Follow-up (2026-12-07)
+
+Verified live: Wix builds `/pages-sitemap.xml` from `/_wix/pages.json` (439 URLs in both), as designed here. The
+plain `/sitemap.xml` returns a 404 cached at Wix's edge for non-crawler User-Agents, which is a platform issue.
+The txt sync misses Jay-generated `llms.txt`/`robots.txt` because it reads only `public/`. Both are covered in DL #62.

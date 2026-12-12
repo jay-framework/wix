@@ -1,0 +1,11 @@
+[
+  "pre-rendered/route.server-element.js",
+  "server/pages/home.js",
+  "pre-rendered/route.markdown-element.js",
+  "pre-rendered/docs/[slug]/route.server-element.js",
+  "pre-rendered/docs/[slug]/route.markdown-element.js",
+  "pre-rendered/legacy/route.server-element.js",
+  "pre-rendered/_errors/404/route.server-element.js",
+  "pre-rendered/_errors/404/route.markdown-element.js",
+  "pre-rendered/_errors/5xx/route.server-element.js"
+]

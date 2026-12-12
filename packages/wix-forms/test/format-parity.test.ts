@@ -3,8 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkFormField, validateFormSummaryField } from '../lib/utils/project-form-fields.js';
-import type { FormFieldSummaryView, FormFieldView } from '../lib/types.js';
+import { checkFormField } from '../lib/utils/project-form-fields.js';
+import type { FormFieldView } from '../lib/types.js';
 import { FieldRule } from '../lib/components/field-rule.js';
 import { checkPhone } from '../lib/utils/phone-normalization.js';
 import type { PhoneRules } from '../lib/types.js';
@@ -134,16 +134,6 @@ describe('format parity with Wix (DL#55 P1)', () => {
     ])('should leave %s "%s" to Wix, which refuses it', (target, value) => {
         expect(probedValue(target, value).wixAccepted).toBe(false);
         expect(checkFormField(fieldOf(target), value).rule).toBe(FieldRule.NONE);
-    });
-
-    // (d) The bookings participant check: phones follow checkPhone since DL #58 (was Q20's regex).
-    it.each([
-        ['PHONE', '054.123.4567', 'Please include the country code, starting with +.'],
-        ['PHONE', '12', 'Please enter a valid phone number.'],
-        ['URL', 'HTTPS://EXAMPLE.COM', 'Please enter a valid URL.'],
-    ] as const)('should have the bookings %s rule refuse "%s"', (type, value, message) => {
-        const field: FormFieldSummaryView = { target: 'f', label: 'F', type, required: false };
-        expect(validateFormSummaryField(field, value)).toBe(message);
     });
 });
 

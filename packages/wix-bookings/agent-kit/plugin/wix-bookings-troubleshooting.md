@@ -85,6 +85,10 @@ Bookings loads participant fields via `wixBookings.getParticipantForm` (Wix Get 
 
 Expected, not a bug. Booking participant fields are checked with `validateFormField` (the Wix schema's required, length and pattern, plus the format rules), in the browser and again in `createBooking`. Phones use the same `checkPhone` as `wixForm`: a spaced or dashed number such as `+1 202-555-0123` is sent to Wix as E.164 (`+12025550123`), and a number with no country code uses the Phone field's default country, else `defaultPhoneCountry` in `config/.wix-forms.yaml`; with neither it is refused ("Please include the country code, starting with +."). `HOOK` errors and `onSubmitStart` do not apply to the booking flow. Failures surface as `bookingFailure === VALIDATION`, not per-field `errorRule`.
 
+## `BOOKING_REJECTED` (HTTP 422) from `createBooking`
+
+Wix refused the booking itself (a 4xx from Create Booking other than 401/403/429, with no form-field violations). The page shows `bookingFailure === UNKNOWN` with "This time slot could not be booked. Please choose another time and try again." The cause is in the server log (the browser console on a static-export site): `[wix-bookings] Wix rejected Create Booking { status, wixCode }`. Typical causes: the slot's `scheduleId` / `eventId` belongs to another (e.g. hidden) service — always pass the slot exactly as `listSlots` returned it for the same service — or the slot is no longer available. A 400 can also be site config (e.g. a wrong `staffResourceTypeId`, see Config troubleshooting).
+
 ## Do not assume success from redirect alone
 
 `postFlowUrl` fires when the user **finishes or abandons** checkout. For production, look up booking/order status rather than showing confirmation solely on page return.
