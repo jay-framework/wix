@@ -78,14 +78,33 @@ function collectInputs(root: any): InputField[] {
             element,
             form,
             label: describe(element),
-            isPassword:
-                (typeof type === 'string' && type.toLowerCase() === 'password') ||
-                names.some((name: string) => isPasswordName(name)),
+            isPassword: isPasswordField(type, names),
             type,
             autocomplete: staticAttr(element, 'autocomplete'),
         });
     });
     return fields;
+}
+
+/** Input types that render a control, not a text box, so they can never hold a typed password. */
+const NON_TEXT_INPUT_TYPES = new Set([
+    'checkbox',
+    'radio',
+    'hidden',
+    'submit',
+    'button',
+    'reset',
+    'image',
+    'file',
+    'range',
+    'color',
+]);
+
+function isPasswordField(type: InputField['type'], names: string[]): boolean {
+    if (typeof type === 'string' && type.toLowerCase() === 'password') return true;
+    const canHoldPassword =
+        typeof type !== 'string' || !NON_TEXT_INPUT_TYPES.has(type.toLowerCase());
+    return canHoldPassword && names.some((name) => isPasswordName(name));
 }
 
 /** Walks plain elements (forEach/if included); nested component tags are not entered. */

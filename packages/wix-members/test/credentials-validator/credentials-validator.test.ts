@@ -51,6 +51,28 @@ describe('credential lifecycle validators', () => {
         }
     });
 
+    /**
+     * Bug: an input whose ref, name or id contains a password segment counted as a password
+     * field whatever its type, so a show-password checkbox got password-type and
+     * autocomplete-role errors.
+     * Found in: review of the credential lifecycle validators (Design Log #74, follow-up).
+     * Expected: no findings for inputs whose type cannot hold a password (checkbox, hidden, submit).
+     * Actual: password-type and autocomplete-role errors on each of them.
+     */
+    it('ignores password-named inputs whose type cannot hold a password', async () => {
+        const findings = await runFixture(path.join(FIXTURES, 'near-miss'));
+        const nonPasswordInputs = [
+            'showPassword',
+            'rememberPassword',
+            'password_reset_token',
+            'submitPassword',
+        ];
+        const flagged = findings.filter((finding) =>
+            nonPasswordInputs.some((name) => finding.message.includes(`"${name}"`)),
+        );
+        expect(flagged).toEqual([]);
+    });
+
     describe('when cwd is not the project root', () => {
         const originalCwd = process.cwd();
         afterEach(() => process.chdir(originalCwd));

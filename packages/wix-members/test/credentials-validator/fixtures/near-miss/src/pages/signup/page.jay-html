@@ -10,6 +10,10 @@
       <input ref="passcode" type="text" />
       <input name="bypass" type="text" />
       <input id="compass" type="text" />
+      <input ref="showPassword" type="checkbox" />
+      <input name="rememberPassword" type="checkbox" />
+      <input name="password_reset_token" type="hidden" value="t" />
+      <input name="submitPassword" type="submit" value="Go" />
       <button type="submit">Sign up</button>
     </form>
   </body>

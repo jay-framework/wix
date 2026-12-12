@@ -322,3 +322,7 @@ Covers: when to use direct login vs Wix-hosted login; the form template above fo
 ## Follow-up (2026-12-12): renumbered to 74
 
 This log was drafted as #63. Main took numbers 60–71 for other logs, so this one is now **#74**. Code comments and the index point at #74. Older records outside this repo (QA data prefix `qa+members-dl63`, the demo video name above) keep the old number. While merging main, the jay dev dependencies moved to main's `^0.26.10`; the `@jay-framework/compiler-shared` dev dependency added here stays at `^0.26.5` and resolves to the same 0.26.10 in the lockfile.
+
+## Follow-up (2026-12-12): non-text inputs are not password fields
+
+Review found that any `<input>` with a password segment in its `ref`/`name`/`id` counted as a password field whatever its type, so a `showPassword` checkbox got `password-type` and `autocomplete-role` errors. Now an input whose static type cannot hold a password (`checkbox`, `radio`, `hidden`, `submit`, `button`, `reset`, `image`, `file`, `range`, `color`) is skipped. A missing or text-like type still matches by name; bound types stay skipped. Reproduced first in `near-miss/` (show-password and remember-password checkboxes, hidden `password_reset_token`, submit input) and a named test; the guide's `password-type` section says so. Tests: 31/31.

@@ -80,7 +80,9 @@ a real form, and Enter submits only there. Fix: wrap the fields in `<form>` and 
 
 A field named like a password (`ref`/`name`/`id` with the segment `password`, `passwd` or `pwd`, e.g.
 `newPassword`, `confirm-password`) without `type="password"`. A show/hide toggle may bind the type:
-`type="{passwordInputType}"`.
+`type="{passwordInputType}"`. Inputs whose type cannot hold a password (`checkbox`, `radio`, `hidden`,
+`submit`, `button`, `reset`, `image`, `file`, `range`, `color`) are not password fields, so a
+`showPassword` checkbox or a hidden `password_reset_token` is fine.
 
 ### autocomplete-role (error)
 
