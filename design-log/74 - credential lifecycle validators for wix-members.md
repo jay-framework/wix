@@ -326,3 +326,7 @@ This log was drafted as #63. Main took numbers 60–71 for other logs, so this o
 ## Follow-up (2026-12-12): non-text inputs are not password fields
 
 Review found that any `<input>` with a password segment in its `ref`/`name`/`id` counted as a password field whatever its type, so a `showPassword` checkbox got `password-type` and `autocomplete-role` errors. Now an input whose static type cannot hold a password (`checkbox`, `radio`, `hidden`, `submit`, `button`, `reset`, `image`, `file`, `range`, `color`) is skipped. A missing or text-like type still matches by name; bound types stay skipped. Reproduced first in `near-miss/` (show-password and remember-password checkboxes, hidden `password_reset_token`, submit input) and a named test; the guide's `password-type` section says so. Tests: 31/31.
+
+## Follow-up (2026-12-12): validators never throw on unreadable input
+
+jay-stack reports a thrown validator as an error, so `validate` went red with an unclear message. Two cases threw: a `.ts` file that is listed but cannot be read (a symlink to a missing file threw ENOENT in `find-auth-pages.ts`), and a `.jay` with malformed YAML (`load-validation-suppressions.ts` threw a YAMLException). Now an unreadable source file parses as empty, so it is skipped and every other finding is still reported. A malformed `.jay` counts as no suppressions and the default pages dir, matching jay core, which only warns. Each case was reproduced first by a named test that copies `secret-in-storage/` to a temp dir (git cannot hold the broken symlink). Tests: 33/33.

@@ -27,6 +27,15 @@ export function loadJayConfigForCredentials(projectRoot: string): JayConfigForCr
 function readJayConfig(projectRoot: string): any {
     const file = path.join(projectRoot, '.jay');
     if (!fs.existsSync(file)) return undefined;
-    const parsed = yaml.load(fs.readFileSync(file, 'utf8'));
+    const parsed = parseYamlOrUndefined(fs.readFileSync(file, 'utf8'));
     return parsed && typeof parsed === 'object' ? parsed : undefined;
+}
+
+/** Jay core only warns on a malformed `.jay`; a validator must never throw, so treat it as absent. */
+function parseYamlOrUndefined(text: string): unknown {
+    try {
+        return yaml.load(text);
+    } catch {
+        return undefined;
+    }
 }

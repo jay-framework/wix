@@ -4,6 +4,7 @@
  * written by hand from the design log — never copied from validator output.
  */
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import yaml from 'js-yaml';
 import { parse } from 'node-html-parser';
@@ -71,6 +72,57 @@ describe('credential lifecycle validators', () => {
             nonPasswordInputs.some((name) => finding.message.includes(`"${name}"`)),
         );
         expect(flagged).toEqual([]);
+    });
+
+    describe('when the project has unreadable files', () => {
+        const SECRET_IN_STORAGE_FINDINGS: ComparableFinding[] = [
+            { file: 'src/lib/remember.ts', severity: 'error', rule: 'secret-in-storage' },
+            { file: 'src/lib/remember.ts', severity: 'error', rule: 'secret-in-storage' },
+        ];
+        const tempRoots: string[] = [];
+        afterEach(() => {
+            for (const dir of tempRoots.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
+        });
+
+        function copyFixtureToTemp(name: string): string {
+            const dir = fs.mkdtempSync(path.join(os.tmpdir(), `wix-members-${name}-`));
+            tempRoots.push(dir);
+            fs.cpSync(path.join(FIXTURES, name), dir, { recursive: true });
+            return dir;
+        }
+
+        /**
+         * Bug: a `.ts` symlink to a missing file made the project validator throw ENOENT,
+         * which jay-stack reports as an unclear validator error.
+         * Found in: review of the credential lifecycle validators (Design Log #74, follow-up).
+         * Expected: the unreadable file is skipped and every other finding is still reported.
+         * Actual: validateCredentialsProject rejects with ENOENT.
+         */
+        it('skips a broken .ts symlink and still reports the other findings', async () => {
+            const projectRoot = copyFixtureToTemp('secret-in-storage');
+            fs.symlinkSync(
+                path.join(projectRoot, 'missing-target.ts'),
+                path.join(projectRoot, 'src/broken.ts'),
+            );
+            const findings = await runFixture(projectRoot);
+            expect(sortFindings(findings.map(toComparable))).toEqual(SECRET_IN_STORAGE_FINDINGS);
+        });
+
+        /**
+         * Bug: a `.jay` file with malformed YAML made the validators throw a YAMLException.
+         * Found in: review of the credential lifecycle validators (Design Log #74, follow-up).
+         * Expected: the malformed `.jay` counts as no suppressions and findings are reported normally.
+         * Actual: validateCredentialsProject rejects with a YAMLException.
+         */
+        it('treats a malformed .jay as no suppressions', async () => {
+            const projectRoot = copyFixtureToTemp('secret-in-storage');
+            fs.writeFileSync(
+                path.join(projectRoot, '.jay'),
+                'validations:\n  wix-members: [unclosed\n',
+            );
+            const findings = await runFixture(projectRoot);
+            expect(sortFindings(findings.map(toComparable))).toEqual(SECRET_IN_STORAGE_FINDINGS);
+        });
     });
 
     describe('when cwd is not the project root', () => {

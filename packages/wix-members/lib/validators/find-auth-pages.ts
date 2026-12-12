@@ -245,7 +245,7 @@ class ProjectScanner {
 
     private parse(file: string): TypeScript.SourceFile {
         const kind = file.endsWith('.tsx') ? this.ts.ScriptKind.TSX : this.ts.ScriptKind.TS;
-        const text = fs.readFileSync(file, 'utf8');
+        const text = readSourceText(file);
         return this.ts.createSourceFile(file, text, this.ts.ScriptTarget.Latest, true, kind);
     }
 
@@ -353,6 +353,15 @@ function resolveModuleFile(base: string): string | undefined {
     const stripped = base.replace(/\.js$/, '');
     if (stripped !== base) candidates.push(`${stripped}.ts`, `${stripped}.tsx`);
     return candidates.find((file) => TS_FILE.test(file) && fs.existsSync(file));
+}
+
+/** A validator must never throw, so an unreadable file (e.g. a broken symlink) parses as empty. */
+function readSourceText(file: string): string {
+    try {
+        return fs.readFileSync(file, 'utf8');
+    } catch {
+        return '';
+    }
 }
 
 function listTsFiles(dir: string): string[] {
