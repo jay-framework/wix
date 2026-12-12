@@ -1,0 +1,7 @@
+# Example Site
+
+> An example site.
+
+## Pages
+
+- [Home](https://www.example.com/): The home page.

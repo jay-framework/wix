@@ -16,7 +16,7 @@ import { loadJayConfigForCredentials } from './load-validation-suppressions';
 import { TypeScriptMissingError } from './load-typescript';
 
 /**
- * Login / sign-up page rules (Design Log #63): password fields in a real <form>, typed
+ * Login / sign-up page rules (Design Log #74): password fields in a real <form>, typed
  * `password`, with the autocomplete role that matches the API the page calls.
  */
 export const validateCredentialsPage: JayHtmlValidatorFn = async (ctx) => {

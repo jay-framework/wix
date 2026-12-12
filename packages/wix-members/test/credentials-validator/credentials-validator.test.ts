@@ -1,5 +1,5 @@
 /**
- * Credential lifecycle validators (Design Log #63).
+ * Credential lifecycle validators (Design Log #74).
  * Each fixture is a project dir; `expected-findings.json` holds the CORRECT findings,
  * written by hand from the design log — never copied from validator output.
  */

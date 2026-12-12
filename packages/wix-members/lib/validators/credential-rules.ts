@@ -1,4 +1,4 @@
-// Shared vocabulary of the credential lifecycle validators (Design Log #63).
+// Shared vocabulary of the credential lifecycle validators (Design Log #74).
 
 export const PLUGIN_KEY = 'wix-members';
 export const GUIDE = 'agent-kit/plugin/wix-members-direct-login.md';

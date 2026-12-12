@@ -1,0 +1,35 @@
+[
+  { "pattern": "", "segments": [] },
+  { "pattern": "/docs", "segments": [{ "type": "static", "value": "docs" }] },
+  {
+    "pattern": "/docs/plugin/[slug]",
+    "segments": [
+      { "type": "static", "value": "docs" },
+      { "type": "static", "value": "plugin" },
+      { "type": "param", "value": "slug" }
+    ]
+  },
+  {
+    "pattern": "/blog/[[page]]",
+    "segments": [
+      { "type": "static", "value": "blog" },
+      { "type": "optional", "value": "page" }
+    ]
+  },
+  {
+    "pattern": "/products/[slug]",
+    "segments": [
+      { "type": "static", "value": "products" },
+      { "type": "param", "value": "slug" }
+    ]
+  },
+  { "pattern": "/drafts", "segments": [{ "type": "static", "value": "drafts" }], "noIndex": true },
+  {
+    "pattern": "/dev/[tool]",
+    "segments": [
+      { "type": "static", "value": "dev" },
+      { "type": "param", "value": "tool" }
+    ],
+    "devOnly": true
+  }
+]

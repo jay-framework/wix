@@ -127,10 +127,6 @@ English defaults, with the labels resolved from `config/.wix-forms.yaml` `addres
 
 Default part labels: Country/Region, Address, Address line 2, Street name, House number, City, State/Region (Region for countries without their own list), Zip / Postal code; per-country subdivision labels: US State, GB Region, CA Province, DE State, JP Prefecture, BR State, FR Region, ES Province, AU State. Override any of them, and name region codes, in config (`wix-forms-setup.md` → Address copy). A page may also ignore `label` and write its own text.
 
-## `getFormSummary` (deprecated)
-
-Deprecated: wix-bookings now reads its participant form with `wixBookings.getParticipantForm` (Get Form, real `required` flags) and validates with `validateFormField`, the same English patterns as the page form. `getFormSummary` and `validateFormSummaryField` remain for one release; see `wix-forms-setup.md`.
-
 ## Agent checklist
 
 - **Change a field label** → Wix dashboard (see `agent-kit/references/wix-forms/wix-forms-dashboard-content.md`), keep `{key.field.label}` bindings.

@@ -1,9 +1,9 @@
 name: listSlots
-description: List available booking time slots for a service within the configured window.
+description: List available booking time slots for a service within the configured window. serviceType is optional and ignored; the service's own type is used.
 
 inputSchema:
   serviceId: string
-  serviceType: enum(APPOINTMENT | CLASS)
+  serviceType?: enum(APPOINTMENT | CLASS)
   timezone?: string
   windowDays?: number
 

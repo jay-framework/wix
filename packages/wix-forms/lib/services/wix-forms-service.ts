@@ -3,14 +3,9 @@ import { registerService } from '@jay-framework/stack-server-runtime';
 import { DEFAULT_FORMS_NAMESPACE, type WixFormsConfig } from '../config-loader.js';
 import { createFormSubmission } from '../wix-apis/create-submission.js';
 import { getFormSchema } from '../wix-apis/get-form.js';
-import { getFormSummary } from '../wix-apis/get-form-summary.js';
 import { listForms } from '../wix-apis/list-forms.js';
 import { createSubmittableFormCheck } from './submittable-forms.js';
-import {
-    projectFormFields,
-    projectFormSummaryFields,
-    requiredUntargetedLabels,
-} from '../utils/project-form-fields.js';
+import { projectFormFields, requiredUntargetedLabels } from '../utils/project-form-fields.js';
 import { canonicalFormId } from '../utils/form-id.js';
 import type { ListedFormView, UnsupportedFieldView } from '../types.js';
 import { WIX_FORMS_SERVICE, type WixFormsService } from './wix-forms-service-marker.js';
@@ -59,7 +54,6 @@ export function provideWixFormsService(
         }
         return options;
     }
-    const summaryWarnedFormIds = new Set<string>();
     // Always `enabled`, whatever `config.include` says: that flag is for generation (DL #50 §1).
     const isSubmittableForm = createSubmittableFormCheck({
         namespace: config.namespace,
@@ -134,26 +128,6 @@ export function provideWixFormsService(
             return projected;
         },
 
-        async getFormSummaryFields(formId) {
-            if (!formId) {
-                throw new Error(
-                    'Form ID is missing. This booking service has no participant form configured in Wix.',
-                );
-            }
-            const { formSummary } = await getFormSummary(wixClient, formId);
-            const projected = projectFormSummaryFields(formSummary?.fields, {
-                defaultPhoneCountry: config.defaultPhoneCountry,
-            });
-            if (!projected.fields.length && !projected.unsupportedFields.length) {
-                throw new Error('Could not load participant form fields from Wix.');
-            }
-            if (projected.unsupportedFields.length && !summaryWarnedFormIds.has(formId)) {
-                summaryWarnedFormIds.add(formId);
-                warnSummaryFieldsNotReturned(formId, projected.unsupportedFields);
-            }
-            return projected;
-        },
-
         addressTemplates: () => addressTemplateSource.load(),
 
         learnedAddressFacts: () => learnedAddressFacts,
@@ -207,13 +181,6 @@ function warnRequiredUntargeted(formName: string, labels: string[]): void {
             `[wix-forms] Form "${formName}": required field "${label}" has no target in Wix and cannot be submitted.`,
         );
     }
-}
-
-function warnSummaryFieldsNotReturned(formId: string, fields: UnsupportedFieldView[]): void {
-    const described = fields.map((field) => `${field.label} (${field.wixKind})`).join(', ');
-    console.warn(
-        `[wix-forms] Form ${formId}: fields not supported and not returned: ${described}.`,
-    );
 }
 
 /** Empty List Forms is valid (no forms yet); warn when filters may be wrong. */

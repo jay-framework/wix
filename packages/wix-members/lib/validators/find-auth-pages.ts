@@ -5,7 +5,7 @@ import { loadTypeScript, type TypeScriptApi } from './load-typescript';
 import { loadJayConfigForCredentials } from './load-validation-suppressions';
 
 /**
- * Finds the pages that log members in or register them, by reading page TS (Design Log #63 →
+ * Finds the pages that log members in or register them, by reading page TS (Design Log #74 →
  * Detection). Pure apart from reading files; memoized per project + file fingerprint so the page
  * and project validators of one `jay-stack validate` run share a single scan.
  */
@@ -184,7 +184,7 @@ class ProjectScanner {
             const helper = argIndex >= 0 ? resolveHelper?.(callee.text) : undefined;
             const helperParameter = helper?.fn.parameters[argIndex];
             if (!helper?.fn.body || !helperParameter) return;
-            // One level only: helpers' own helpers are not followed (Design Log #63 → Detection).
+            // One level only: helpers' own helpers are not followed (Design Log #74 → Detection).
             for (const call of this.callsThroughContext(helper.fn.body, helperParameter.name)) {
                 calls.add(call);
             }

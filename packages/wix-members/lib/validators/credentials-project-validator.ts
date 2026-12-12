@@ -11,7 +11,7 @@ import { loadJayConfigForCredentials } from './load-validation-suppressions';
 import { TypeScriptMissingError } from './load-typescript';
 
 /**
- * Project rules (Design Log #63): a reachable password reset, and no credentials or tokens in
+ * Project rules (Design Log #74): a reachable password reset, and no credentials or tokens in
  * Web Storage. Project validators get only `projectRoot`, so suppression is `.jay` only.
  */
 export const validateCredentialsProject: ProjectValidatorFn = async ({ projectRoot }) => {

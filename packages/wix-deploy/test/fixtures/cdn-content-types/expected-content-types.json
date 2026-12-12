@@ -1,0 +1,8 @@
+{
+  "/.well-known/agent-skills/index.json": "application/json",
+  "/.well-known/agent-skills/jay/SKILL.md": "text/markdown",
+  "/.well-known/agent-skills/jay/jay.tar.gz": "application/gzip",
+  "/.well-known/api-catalog": "application/linkset+json; profile=\"https://www.rfc-editor.org/info/rfc9727\"",
+  "/robots.txt": "text/plain",
+  "/shared/runtime-Bzm_R1gd.js": "application/javascript"
+}

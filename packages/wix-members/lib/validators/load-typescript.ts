@@ -9,7 +9,7 @@ export class TypeScriptMissingError extends Error {
 }
 
 /**
- * `typescript` is an optional peer dependency (Design Log #63, decision 6): load it lazily so
+ * `typescript` is an optional peer dependency (Design Log #74, decision 6): load it lazily so
  * a project without it still runs the rest of `jay-stack validate`.
  */
 export async function loadTypeScript(): Promise<TypeScriptApi> {

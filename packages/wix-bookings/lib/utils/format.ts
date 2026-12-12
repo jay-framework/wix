@@ -52,12 +52,17 @@ export function formatDurationMinutes(service: RawService): string {
     return `${minutes} min`;
 }
 
+/** The service's booking type; Wix omits it for appointments. One rule for listServices and listSlots (DL #66). */
+export function serviceTypeOf(raw: { type?: string }): BookingServiceType {
+    return (raw.type ?? 'APPOINTMENT') as BookingServiceType;
+}
+
 export function mapService(raw: RawService): BookingServiceView {
     const duration = formatDurationMinutes(raw);
     return {
         id: raw._id ?? raw.id ?? '',
         name: raw.name ?? 'Service',
-        type: raw.type ?? 'APPOINTMENT',
+        type: serviceTypeOf(raw),
         description: raw.description ?? '',
         priceLabel: formatPrice(raw),
         durationLabel: duration,
