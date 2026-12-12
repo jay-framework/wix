@@ -340,3 +340,12 @@ Second review round found three more cases.
 - **Missing body.** A page context without `body` threw in `collectInputs`. The page validator now returns no findings.
 
 Each case was reproduced first by a named test (the file-system cases build their input in a temp dir) and confirmed red before the fix. The guide's `password-type` section describes the allowlist. Tests: 38/38.
+
+## Follow-up (2026-12-12): password names by last word, combined pages with components
+
+Third review round found two error-severity false positives.
+
+- **Names that only contain "password".** An untyped `forgotPasswordEmail` on a login page and an untyped `passwordHint` on a sign-up page got `password-type` and `autocomplete-role` errors. `type="password"` still always counts. Otherwise a name marks a password field only when its type is absent, `text` or bound **and** its last word segment (split on camelCase, `-`, `_`) is `password`, `passwd` or `pwd`. A trailing `again`/`confirm`/`confirmation`/`repeat` is skipped first, so the existing `new_password_again` positive in `password-type/` still matches. `passwordConfirmQuestion` does not.
+- **Combined login + sign-up pages.** This narrows the Implementation Results rule ("needs both roles" is added when no form is mixed). A page calling both APIs whose forms live in child components (`<login-form:form/>`, `<SignupForm/>`), with one plain form next to a component, or with only a passkey button, got "needs one form per role". The validator cannot see inside components. Now the missing-role finding needs plain forms with password fields, and is reported only when the page has no component tags or when two plain forms use the same role. `combined-one-role/` (one plain form, no components) still reports.
+
+Each case was reproduced first by a named test (ad hoc page in a temp dir) and confirmed red before the fix; the reviewer's correct-page probes are kept as passing tests. The guide's `password-type` and `autocomplete-role` sections describe the narrowed detection. Tests: 50/50.

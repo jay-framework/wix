@@ -6,7 +6,7 @@ import type {
 } from '@jay-framework/compiler-shared';
 import {
     PLUGIN_KEY,
-    isPasswordName,
+    isPasswordFieldName,
     ruleMessage,
     ruleSuggestion,
     type CredentialRuleId,
@@ -24,11 +24,12 @@ export const validateCredentialsPage: JayHtmlValidatorFn = async (ctx) => {
     if (!calls || !ctx.body) return [];
     const isSuppressed = pageSuppressions(ctx);
     const fields = collectInputs(ctx.body);
+    const hasComponents = containsComponentTag(ctx.body);
     const passwordFields = fields.filter((field) => field.isPassword);
     const findings = [
         ...passwordNotInForm(passwordFields),
         ...passwordType(passwordFields),
-        ...autocompleteRole(passwordFields, calls),
+        ...autocompleteRole(passwordFields, calls, hasComponents),
         ...identifierAutocomplete(fields),
     ];
     return findings.filter((finding) => !isSuppressed(finding.rule)).map(({ rule, ...f }) => f);
@@ -96,7 +97,7 @@ function isPasswordField(type: InputField['type'], names: string[]): boolean {
     if (typeof type === 'string' && type.toLowerCase() === 'password') return true;
     const mayHoldPassword =
         typeof type !== 'string' || TYPES_THAT_MAY_HOLD_A_PASSWORD.has(type.toLowerCase());
-    return mayHoldPassword && names.some((name) => isPasswordName(name));
+    return mayHoldPassword && names.some((name) => isPasswordFieldName(name));
 }
 
 /** Walks plain elements (forEach/if included); nested component tags are not entered. */
@@ -107,6 +108,13 @@ function walk(node: any, form: any, onElement: (element: any, form: any) => void
         onElement(child, form);
         walk(child, tagOf(child) === 'form' ? child : form, onElement);
     }
+}
+
+function containsComponentTag(node: any): boolean {
+    return (node.childNodes ?? []).some(
+        (child: any) =>
+            child.nodeType === 1 && (isComponentTag(child) || containsComponentTag(child)),
+    );
 }
 
 function tagOf(element: any): string {
@@ -192,9 +200,13 @@ function passwordType(passwordFields: InputField[]): RuleFinding[] {
 
 const ROLE: Record<AuthCall, string> = { login: 'current-password', register: 'new-password' };
 
-function autocompleteRole(passwordFields: InputField[], calls: Set<AuthCall>): RuleFinding[] {
+function autocompleteRole(
+    passwordFields: InputField[],
+    calls: Set<AuthCall>,
+    hasComponents: boolean,
+): RuleFinding[] {
     const checked = passwordFields.filter((field) => field.autocomplete !== BOUND);
-    if (calls.size === 2) return combinedPageRoles(checked);
+    if (calls.size === 2) return combinedPageRoles(checked, hasComponents);
     const [call] = [...calls];
     const role = ROLE[call];
     return checked
@@ -210,8 +222,12 @@ function autocompleteRole(passwordFields: InputField[], calls: Set<AuthCall>): R
         );
 }
 
-/** A page calling both login() and register(): one homogeneous form per role. */
-function combinedPageRoles(passwordFields: InputField[]): RuleFinding[] {
+/**
+ * A page calling both login() and register(): one homogeneous form per role. Forms inside
+ * child components are invisible here, so a missing role is reported only when no component
+ * could supply it, or when two plain forms claim the same role.
+ */
+function combinedPageRoles(passwordFields: InputField[], hasComponents: boolean): RuleFinding[] {
     const rolesByForm = new Map<any, Set<string>>();
     for (const field of passwordFields.filter((f) => f.form)) {
         const roles = rolesByForm.get(field.form) ?? new Set<string>();
@@ -239,8 +255,7 @@ function combinedPageRoles(passwordFields: InputField[]): RuleFinding[] {
             );
         }
     }
-    const allRoles = new Set([...rolesByForm.values()].flatMap((roles) => [...roles]));
-    if (!findings.length && (!allRoles.has(ROLE.login) || !allRoles.has(ROLE.register))) {
+    if (!findings.length && rolesByForm.size && missesRole(rolesByForm, hasComponents)) {
         findings.push(
             finding(
                 'autocomplete-role',
@@ -252,6 +267,13 @@ function combinedPageRoles(passwordFields: InputField[]): RuleFinding[] {
         );
     }
     return findings;
+}
+
+function missesRole(rolesByForm: Map<any, Set<string>>, hasComponents: boolean): boolean {
+    const formRoles = [...rolesByForm.values()].map((roles) => [...roles][0]);
+    const missing = !formRoles.includes(ROLE.login) || !formRoles.includes(ROLE.register);
+    const duplicated = new Set(formRoles).size < formRoles.length;
+    return missing && (!hasComponents || duplicated);
 }
 
 function foundToken(field: InputField): string {

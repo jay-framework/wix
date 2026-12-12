@@ -78,8 +78,10 @@ a real form, and Enter submits only there. Fix: wrap the fields in `<form>` and 
 
 ### password-type (error)
 
-A field named like a password (`ref`/`name`/`id` with the segment `password`, `passwd` or `pwd`, e.g.
-`newPassword`, `confirm-password`) without `type="password"`. A show/hide toggle may bind the type:
+A field named like a password (`ref`/`name`/`id` whose **last** word is `password`, `passwd` or `pwd`,
+optionally followed by `again`/`confirm`/`confirmation`/`repeat`, e.g. `newPassword`, `confirm-password`,
+`new_password_again`) without `type="password"`. Names that only contain the word, such as
+`passwordHint` or `forgotPasswordEmail`, are not password fields. A show/hide toggle may bind the type:
 `type="{passwordInputType}"`. The name only marks a password field when the type is `password`,
 `text`, absent or bound. Any other explicit type (`email`, `tel`, `checkbox`, `hidden`, `submit`, ...)
 is not a password field, so a `resetPasswordEmail` email input, a `showPassword` checkbox or a hidden
@@ -94,6 +96,9 @@ The `autocomplete` token must match what the page does:
 | `login()` | `autocomplete="current-password"` |
 | `register()` | `autocomplete="new-password"` (password and confirm) |
 | both | one form all `current-password`, another all `new-password` |
+
+On a page that calls both, forms inside child components are not visible to the check. A missing role is
+reported only when the page has no component tags, or when two plain forms use the same role.
 
 With the wrong token, the manager fills an old password on sign-up instead of generating a new one.
 A change-password page that calls `login()` to re-authenticate can suppress this rule for that page.

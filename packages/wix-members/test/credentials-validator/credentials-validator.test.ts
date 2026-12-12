@@ -235,6 +235,159 @@ describe('credential lifecycle validators', () => {
         );
     });
 
+    describe('when a page is written ad hoc', () => {
+        const tempRoots: string[] = [];
+        afterEach(() => {
+            for (const dir of tempRoots.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
+        });
+
+        /** Writes `body` as a page whose page.ts is copied from an autocomplete-role page. */
+        async function validateAdHocPage(pageKind: string, body: string) {
+            const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wix-members-adhoc-'));
+            tempRoots.push(root);
+            const pageDir = path.join(root, 'src/pages/x');
+            fs.mkdirSync(pageDir, { recursive: true });
+            const source = path.join(FIXTURES, 'autocomplete-role/src/pages', pageKind, 'page.ts');
+            fs.copyFileSync(source, path.join(pageDir, 'page.ts'));
+            const html = `<html><head></head><body>${body}</body></html>`;
+            fs.writeFileSync(path.join(pageDir, 'page.jay-html'), html);
+            return validateCredentialsPage(pageContext(root, 'src/pages/x/page.jay-html'));
+        }
+
+        const LOGIN_FORM =
+            '<form ref="form"><input ref="email" type="email" autocomplete="username"/>' +
+            '<input ref="password" type="password" autocomplete="current-password"/></form>';
+
+        /**
+         * Bug: any ref, name or id that merely contained "password" made an untyped input a
+         * password field, so a forgot-password email field on a login page was flagged.
+         * Found in: review of the credential lifecycle validators (Design Log #74, fourth follow-up).
+         * Expected: no findings.
+         * Actual: password-type and autocomplete-role errors on forgotPasswordEmail.
+         */
+        it('does not treat an untyped forgotPasswordEmail input as a password field', async () => {
+            const findings = await validateAdHocPage(
+                'login',
+                `<div>${LOGIN_FORM}<form ref="reset"><input ref="forgotPasswordEmail" autocomplete="email"/></form></div>`,
+            );
+            expect(findings).toEqual([]);
+        });
+
+        /**
+         * Bug: an untyped passwordHint input on a sign-up page counted as a password field.
+         * Found in: review of the credential lifecycle validators (Design Log #74, fourth follow-up).
+         * Expected: no findings.
+         * Actual: password-type and autocomplete-role errors on passwordHint.
+         */
+        it('does not treat an untyped passwordHint input as a password field', async () => {
+            const findings = await validateAdHocPage(
+                'signup',
+                '<div><form ref="form"><input ref="email" type="email" autocomplete="email"/>' +
+                    '<input ref="password" type="password" autocomplete="new-password"/>' +
+                    '<input ref="passwordHint" autocomplete="off"/></form></div>',
+            );
+            expect(findings).toEqual([]);
+        });
+
+        it('still flags untyped inputs whose last name segment is password', async () => {
+            const findings = await validateAdHocPage(
+                'signup',
+                '<div><form ref="form"><input ref="email" type="email" autocomplete="email"/>' +
+                    '<input ref="newPassword" autocomplete="new-password"/>' +
+                    '<input name="confirm-password" type="text" autocomplete="new-password"/>' +
+                    '<input id="user_password" autocomplete="new-password"/>' +
+                    '<input ref="passwordConfirmQuestion" autocomplete="off"/></form></div>',
+            );
+            expect(findings.map((f) => f.element).sort()).toEqual([
+                '<input id="user_password">',
+                '<input name="confirm-password">',
+                '<input ref="newPassword">',
+            ]);
+            expect(findings.every((f) => f.message.includes('[wix-members/password-type]'))).toBe(
+                true,
+            );
+        });
+
+        /**
+         * Bug: a page calling login() and register() whose forms live in child components
+         * got "needs one form per role", though the validator cannot see inside components.
+         * Found in: review of the credential lifecycle validators (Design Log #74, fourth follow-up).
+         * Expected: no findings.
+         * Actual: one autocomplete-role error.
+         */
+        it('does not flag a combined page whose forms are all in components', async () => {
+            const findings = await validateAdHocPage(
+                'combined',
+                '<div><login-form:form></login-form:form><SignupForm/></div>',
+            );
+            expect(findings).toEqual([]);
+        });
+
+        /**
+         * Bug: a combined page with a real login form next to a sign-up component got
+         * "needs one form per role".
+         * Found in: review of the credential lifecycle validators (Design Log #74, fourth follow-up).
+         * Expected: no findings.
+         * Actual: one autocomplete-role error.
+         */
+        it('does not flag a combined page with one plain form and one component form', async () => {
+            const findings = await validateAdHocPage(
+                'combined',
+                `<div>${LOGIN_FORM}<SignupForm/></div>`,
+            );
+            expect(findings).toEqual([]);
+        });
+
+        /**
+         * Bug: a combined page with only a passkey button and no password fields got
+         * "needs one form per role".
+         * Found in: review of the credential lifecycle validators (Design Log #74, fourth follow-up).
+         * Expected: no findings.
+         * Actual: one autocomplete-role error.
+         */
+        it('does not flag a combined page with no password fields', async () => {
+            const findings = await validateAdHocPage(
+                'combined',
+                '<div><button ref="passkey">Use passkey</button></div>',
+            );
+            expect(findings).toEqual([]);
+        });
+
+        it('flags a combined page whose two plain forms both use current-password', async () => {
+            const findings = await validateAdHocPage(
+                'combined',
+                `<div>${LOGIN_FORM}${LOGIN_FORM.replace('ref="form"', 'ref="other"')}<SignupForm/></div>`,
+            );
+            expect(findings).toHaveLength(1);
+            expect(findings[0].message).toMatch(/^\[wix-members\/autocomplete-role\]/);
+        });
+
+        it.each([
+            [
+                'login',
+                `<div><form ref="form"><input ref="email" autocomplete="username"/><input ref="password" type="{pwType}" autocomplete="current-password"/><input ref="showPassword" type="checkbox"/><button ref="togglePassword">show</button></form></div>`,
+            ],
+            [
+                'login',
+                `<div><form ref="form"><input ref="email" type="email" autocomplete="username"/><input ref="password" type="password" autocomplete="current-password"/><input ref="otp" inputmode="numeric" autocomplete="one-time-code"/></form></div>`,
+            ],
+            [
+                'login',
+                `<div><form ref="form"><input ref="usernameOrEmail" autocomplete="username"/><input ref="password" type="password" autocomplete="current-password webauthn"/></form></div>`,
+            ],
+            [
+                'signup',
+                `<div><form ref="form"><input ref="email" type="email" autocomplete="email"/><input ref="password" type="password" autocomplete="new-password"/><input ref="passwordStrength" type="range"/></form></div>`,
+            ],
+            [
+                'login',
+                `<div><form ref="form"><input ref="email" type="email" autocomplete="username"/><input ref="pw" TYPE="password" autocomplete="Current-Password"/></form></div>`,
+            ],
+        ])('reports nothing for a correct %s page (case %#)', async (kind, body) => {
+            expect(await validateAdHocPage(kind, body)).toEqual([]);
+        });
+    });
+
     describe('when cwd is not the project root', () => {
         const originalCwd = process.cwd();
         afterEach(() => process.chdir(originalCwd));

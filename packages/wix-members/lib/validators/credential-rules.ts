@@ -36,6 +36,19 @@ export function isPasswordName(name: string): boolean {
     return nameSegments(name).some((segment) => PASSWORD_SEGMENTS.has(segment));
 }
 
+/** Trailing words that still name the password itself: `new_password_again`. */
+const CONFIRMATION_SEGMENTS = new Set(['again', 'confirm', 'confirmation', 'repeat']);
+
+/**
+ * A field name whose last word (ignoring a trailing confirmation word) is a password word:
+ * `newPassword`, `new_password_again` yes; `passwordHint`, `forgotPasswordEmail` no.
+ */
+export function isPasswordFieldName(name: string): boolean {
+    const segments = nameSegments(name);
+    if (CONFIRMATION_SEGMENTS.has(segments.at(-1) ?? '')) segments.pop();
+    return PASSWORD_SEGMENTS.has(segments.at(-1) ?? '');
+}
+
 export function isSecretKey(key: string): boolean {
     return nameSegments(key).some((segment) => SECRET_SEGMENTS.has(segment));
 }
