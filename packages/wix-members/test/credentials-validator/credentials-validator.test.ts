@@ -409,6 +409,21 @@ describe('credential lifecycle validators', () => {
             expect(roleFindings).toEqual([]);
         });
 
+        /**
+         * Bug: only an ancestor <form> counted, so an input bound by its form attribute was outside.
+         * Found in: review of the credential lifecycle validators (Design Log #74, symbol follow-up).
+         * Expected: no findings.
+         * Actual: one password-not-in-form finding.
+         */
+        it('counts an input with a form attribute as inside that form', async () => {
+            const findings = await validateAdHocPage(
+                'login',
+                '<div><form id="f" ref="form"><input ref="email" type="email" autocomplete="username"/></form>' +
+                    '<dialog><input ref="password" type="password" form="f" autocomplete="current-password"/></dialog></div>',
+            );
+            expect(findings).toEqual([]);
+        });
+
         it('flags a combined page whose two plain forms both use current-password', async () => {
             const findings = await validateAdHocPage(
                 'combined',
@@ -565,6 +580,40 @@ describe('credential lifecycle validators', () => {
                     'export async function a(email: string, code: string) {\n' +
                     '    await login(email, code);\n' +
                     "    localStorage.setItem('lastCode', code);\n}\n",
+            );
+            expect(findings).toEqual([]);
+        });
+
+        /**
+         * Bug: the password was matched by name only, so storing a reassigned hash of it was an error.
+         * Found in: review of the credential lifecycle validators (Design Log #74, symbol follow-up).
+         * Expected: no findings; the value is not provably the password and 'pwHash' names no secret.
+         * Actual: one secret-in-storage error.
+         */
+        it('does not report a reassigned password variable as an error', async () => {
+            const findings = await validateStoreFile(
+                "import { login } from '@jay-framework/wix-members';\n" +
+                    'declare function hash(value: string): string;\n' +
+                    'export async function a(email: string, password: string) {\n' +
+                    '    await login(email, password);\n' +
+                    '    password = hash(password);\n' +
+                    "    localStorage.setItem('pwHash', password);\n}\n",
+            );
+            expect(findings).toEqual([]);
+        });
+
+        /**
+         * Bug: a loop variable shadowing the password was matched by name and reported as an error.
+         * Found in: review of the credential lifecycle validators (Design Log #74, symbol follow-up).
+         * Expected: no findings.
+         * Actual: one secret-in-storage error.
+         */
+        it('ignores a shadowing variable with the password name', async () => {
+            const findings = await validateStoreFile(
+                "import { login } from '@jay-framework/wix-members';\n" +
+                    'export async function a(email: string, password: string) {\n' +
+                    '    await login(email, password);\n' +
+                    "    for (const password of ['x']) localStorage.setItem('lastItem', password);\n}\n",
             );
             expect(findings).toEqual([]);
         });

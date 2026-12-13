@@ -105,9 +105,35 @@ function walk(node: any, form: any, onElement: (element: any, form: any) => void
     for (const child of node.childNodes ?? []) {
         if (child.nodeType !== 1) continue;
         if (isComponentTag(child)) continue;
-        onElement(child, form);
+        onElement(child, formOwnerOf(child, form));
         walk(child, tagOf(child) === 'form' ? child : form, onElement);
     }
+}
+
+/**
+ * An element's form: a non-empty `form` attribute binds it to `<form id>` wherever it sits
+ * (bound or unmatched ids still count, keyed by the attribute value); otherwise the ancestor.
+ */
+function formOwnerOf(element: any, ancestorForm: any): any {
+    const formId: string | undefined = element.getAttribute?.('form');
+    if (!formId) return ancestorForm;
+    return formsById(element).get(formId) ?? `form#${formId}`;
+}
+
+function formsById(element: any): Map<string, any> {
+    let root = element;
+    while (root.parentNode) root = root.parentNode;
+    const forms = new Map<string, any>();
+    const collect = (node: any): void => {
+        for (const child of node.childNodes ?? []) {
+            if (child.nodeType !== 1) continue;
+            const id = child.getAttribute?.('id');
+            if (tagOf(child) === 'form' && id) forms.set(id, child);
+            collect(child);
+        }
+    };
+    collect(root);
+    return forms;
 }
 
 function containsComponentTag(node: any): boolean {

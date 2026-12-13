@@ -261,27 +261,49 @@ class ProjectScanner {
         if (!ts.isIdentifier(value)) return 'unknown';
         const scope = enclosingFunctionBody(ts, setItemCall);
         if (!scope) return 'unknown';
-        const passwords = this.passwordArgumentNames(scope, this.membersBindingsAt(setItemCall));
-        return passwords.has(value.text) ? 'password' : 'unknown';
+        const passwords = this.passwordDeclarations(scope, this.membersBindingsAt(setItemCall));
+        const declaration = declarationOf(ts, value);
+        const isPassword =
+            declaration !== undefined &&
+            passwords.has(declaration) &&
+            !this.isReassigned(declaration, value.getSourceFile());
+        return isPassword ? 'password' : 'unknown';
     }
 
     /**
-     * Identifiers passed as the password (second) argument of the wix-members login()/register()
-     * in `scope`. A same-named method of anything else (an analytics SDK, a local module) does
-     * not count.
+     * Declarations of the identifiers passed as the password (second) argument of the
+     * wix-members login()/register() in `scope`. A same-named method of anything else (an
+     * analytics SDK, a local module) does not count. Matching declarations, not names, keeps a
+     * shadowing variable from counting (symbol follow-up).
      */
-    private passwordArgumentNames(scope: TypeScript.Node, members: MembersBindings): Set<string> {
+    private passwordDeclarations(
+        scope: TypeScript.Node,
+        members: MembersBindings,
+    ): Set<TypeScript.Node> {
         const ts = this.ts;
-        const names = new Set<string>();
+        const declarations = new Set<TypeScript.Node>();
         this.visit(scope, (node) => {
             if (!ts.isCallExpression(node)) return;
             const call = membersCallName(ts, node.expression, members);
             const password = node.arguments[1];
-            if (call && isAuthCall(call) && password && ts.isIdentifier(password)) {
-                names.add(password.text);
-            }
+            if (!call || !isAuthCall(call) || !password || !ts.isIdentifier(password)) return;
+            const declaration = declarationOf(ts, password);
+            if (declaration) declarations.add(declaration);
         });
-        return names;
+        return declarations;
+    }
+
+    /** True when any assignment in the file may write to `declaration` (a const never is). */
+    private isReassigned(declaration: TypeScript.Identifier, sourceFile: TypeScript.SourceFile) {
+        const ts = this.ts;
+        if (isConstDeclaration(ts, declaration)) return false;
+        let reassigned = false;
+        this.visit(sourceFile, (node) => {
+            if (reassigned || !ts.isIdentifier(node) || node === declaration) return;
+            if (node.text !== declaration.text || !isAssignmentTarget(ts, node)) return;
+            reassigned = declarationOf(ts, node) === declaration;
+        });
+        return reassigned;
     }
 
     /**
@@ -428,6 +450,126 @@ function enclosingFunctionBody(
         if (ts.isFunctionLike(current)) return (current as { body?: TypeScript.Node }).body;
     }
     return undefined;
+}
+
+/**
+ * The binding identifier `identifier` refers to, resolved by lexical scope from the parse tree
+ * alone (no type checker is available). `undefined` for globals and unresolved names, which
+ * are then never certain.
+ */
+function declarationOf(
+    ts: TypeScriptApi,
+    identifier: TypeScript.Identifier,
+): TypeScript.Identifier | undefined {
+    for (let scope = identifier.parent; scope; scope = scope.parent) {
+        const found = declarationsInScope(ts, scope).find((name) => name.text === identifier.text);
+        if (found) return found;
+    }
+    return undefined;
+}
+
+/** Binding identifiers declared directly by `scope` (var is hoisted to its function). */
+function declarationsInScope(ts: TypeScriptApi, scope: TypeScript.Node): TypeScript.Identifier[] {
+    if (ts.isFunctionLike(scope)) {
+        const body = (scope as { body?: TypeScript.Node }).body;
+        return [
+            ...scope.parameters.flatMap((parameter) => bindingIdentifiers(ts, parameter.name)),
+            ...(body ? hoistedVarIdentifiers(ts, body) : []),
+        ];
+    }
+    if (ts.isCatchClause(scope)) {
+        const variable = scope.variableDeclaration;
+        return variable ? bindingIdentifiers(ts, variable.name) : [];
+    }
+    if (ts.isForStatement(scope) || ts.isForOfStatement(scope) || ts.isForInStatement(scope)) {
+        const initializer = scope.initializer;
+        return initializer && ts.isVariableDeclarationList(initializer)
+            ? declarationListIdentifiers(ts, initializer)
+            : [];
+    }
+    if (ts.isBlock(scope) || ts.isSourceFile(scope) || ts.isModuleBlock(scope)) {
+        return scope.statements.flatMap((statement) =>
+            ts.isVariableStatement(statement)
+                ? declarationListIdentifiers(ts, statement.declarationList)
+                : [],
+        );
+    }
+    return [];
+}
+
+function hoistedVarIdentifiers(ts: TypeScriptApi, body: TypeScript.Node): TypeScript.Identifier[] {
+    const found: TypeScript.Identifier[] = [];
+    const visit = (node: TypeScript.Node): void => {
+        if (ts.isFunctionLike(node)) return;
+        if (ts.isVariableDeclarationList(node) && !(node.flags & ts.NodeFlags.BlockScoped)) {
+            found.push(...declarationListIdentifiers(ts, node));
+        }
+        ts.forEachChild(node, visit);
+    };
+    ts.forEachChild(body, visit);
+    return found;
+}
+
+function declarationListIdentifiers(
+    ts: TypeScriptApi,
+    list: TypeScript.VariableDeclarationList,
+): TypeScript.Identifier[] {
+    return list.declarations.flatMap((declaration) => bindingIdentifiers(ts, declaration.name));
+}
+
+function bindingIdentifiers(
+    ts: TypeScriptApi,
+    name: TypeScript.BindingName,
+): TypeScript.Identifier[] {
+    if (ts.isIdentifier(name)) return [name];
+    return name.elements.flatMap((element) =>
+        ts.isOmittedExpression(element) ? [] : bindingIdentifiers(ts, element.name),
+    );
+}
+
+function isConstDeclaration(ts: TypeScriptApi, declaration: TypeScript.Identifier): boolean {
+    let node: TypeScript.Node = declaration.parent;
+    while (
+        ts.isBindingElement(node) ||
+        ts.isObjectBindingPattern(node) ||
+        ts.isArrayBindingPattern(node)
+    ) {
+        node = node.parent;
+    }
+    if (!ts.isVariableDeclaration(node)) return false;
+    return (node.parent.flags & ts.NodeFlags.Const) !== 0;
+}
+
+/**
+ * Whether `identifier` may be written: anywhere inside the left side of an assignment
+ * (destructuring included), an increment/decrement operand, or a for-in/of target expression.
+ * Over-approximating only downgrades an error to the key-name warning.
+ */
+function isAssignmentTarget(ts: TypeScriptApi, identifier: TypeScript.Identifier): boolean {
+    let child: TypeScript.Node = identifier;
+    for (let node = identifier.parent; node; child = node, node = node.parent) {
+        if (ts.isBinaryExpression(node) && node.left === child) {
+            const kind = node.operatorToken.kind;
+            if (kind >= ts.SyntaxKind.FirstAssignment && kind <= ts.SyntaxKind.LastAssignment) {
+                return true;
+            }
+        }
+        if (
+            (ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node)) &&
+            (node.operator === ts.SyntaxKind.PlusPlusToken ||
+                node.operator === ts.SyntaxKind.MinusMinusToken)
+        ) {
+            return true;
+        }
+        if (
+            (ts.isForOfStatement(node) || ts.isForInStatement(node)) &&
+            node.initializer === child
+        ) {
+            return true;
+        }
+        if (ts.isStatement(node) || ts.isFunctionLike(node)) return false;
+    }
+    return false;
 }
 
 function isAuthCall(call: string): call is AuthCall {

@@ -11,7 +11,7 @@
      does not match the page's apparent purpose; change-password forms are accepted), `password-type` and
      `identifier-autocomplete` (warnings).
    - `credentials-project` (project validator): `no-password-reset` and `token-in-storage` (warnings), and
-     `secret-in-storage` (error when the value is the password passed to the wix-members `login()`/`register()`,
+     `secret-in-storage` (error when the value is the same, never-reassigned variable passed as the password to the wix-members `login()`/`register()`,
      warning when only the key names a password or secret).
 
    Only certain findings are errors; a finding based on a guess (a name, or the page's purpose inferred from

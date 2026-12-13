@@ -80,6 +80,7 @@ name is a guess.
 
 A password field with no `<form>` around it. Password managers detect save and update reliably only on
 a real form, and Enter submits only there. Fix: wrap the fields in `<form>` and use `<button type="submit">`.
+An input with a `form="<id>"` attribute belongs to that form wherever it sits.
 
 ### password-type (warning)
 
@@ -137,7 +138,9 @@ If you rely on Wix-hosted reset, suppress it in `.jay`.
 - **error**: the value is the password argument passed to the wix-members `login()`/`register()` in the
   same function, whatever the key. Only calls that reach wix-members count: the context parameter
   (`WIX_MEMBERS_CONTEXT` in `.withInteractive`, or a parameter typed `WixMembersContext`) or an import
-  from the package. A `login()` of another SDK does not;
+  from the package. A `login()` of another SDK does not. The stored variable must be that same
+  declaration and never reassigned (a shadowing loop variable or a reassigned `password = hash(password)`
+  is not the password);
 - **warning**: the key's last word is `password`, `passwd`, `pwd` or `secret` (`password`, `userPassword`,
   `clientSecret`). `showPassword`-style keys stored with `'true'`/`'false'` or a number, and keys such as
   `passwordResetSentAt`, are not flagged.

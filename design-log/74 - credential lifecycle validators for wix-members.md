@@ -387,3 +387,22 @@ Severity summary after this round — errors: `password-not-in-form` on a `type=
 Expected values in `autocomplete-role/expected-findings.json` and two existing ad hoc tests were changed on purpose to follow the principle. Each case was reproduced first by a named test (10 red) before the fix. Tests: 66/66.
 
 Known limits: cookie writes (`document.cookie`) are not checked; a hard-coded numeric password literal stored in web storage is treated as a flag and skipped by the value rule.
+
+## Follow-up (2026-12-13): password identity by declaration, form attribute
+
+Review found two certain-looking errors that were guesses:
+
+- `secret-in-storage` matched the stored identifier to the `login()`/`register()` password argument by
+  name. `password = hash(password)` then storing it, or a shadowing `for (const password of ...)`, was an
+  error. The validator parses without a type checker, so `find-auth-pages.ts` now resolves both
+  identifiers to their binding declaration by lexical scope (parameters, `let`/`const` per block, hoisted
+  `var`, `for` and `catch` bindings). It is an error only when both resolve to the same declaration and
+  nothing in the file may assign to it (`const` is certain without the check). Anything unproven falls
+  back to the key-name warning, or to nothing.
+- `password-not-in-form` counted only an ancestor `<form>`. An input with a non-empty `form` attribute
+  (bound values included) now belongs to a form: the `<form id>` it names when present, else a form keyed
+  by the attribute value, so role checks group it with that form.
+
+Reproduced first by three named tests (red), then fixed. Guide updated (both copies identical).
+Known limits: an untyped `members: any` parameter is not recognised as wix-members; a form mixing
+`current-password` and `new-password` is always treated as a change-password form.
