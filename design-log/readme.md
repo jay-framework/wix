@@ -79,6 +79,7 @@ Deferred follow-ups for wix-forms: `packages/wix-forms/BACKLOG.md`.
 | 69  | [BaaS Entry: Markdown Twins and the 404 Page](./69%20-%20BaaS%20entry%20markdown%20twins%20and%20error%20pages.md) (wix-deploy build-entry, mirrors Jay DL #257/#218)                      | [Implemented] (deployed check passed 2026-12-09)                                                                                                                       |
 | 70  | [CDN Content Types for Well-Known Files](./70%20-%20cdn%20content%20types%20for%20well-known%20files.md) (wix-deploy deploy-baas, mirrors Jay DL #256/#217)                                | [Implemented] (pending redeploy check)                                                                                                                                 |
 | 71  | [Reserved Space for Bound wix-media Images (CLS)](./71%20-%20reserved%20space%20for%20bound%20wix-media%20images.md) | [Implemented] — approved (product, 2026-11-23) |
+| 73  | [html-string Sanitization for Catalog HTML](./73%20-%20html-string%20sanitization%20for%20catalog%20html.md) | [Implemented] (2026-11-23) — sanitize product description + info-section HTML in the slow phase with `sanitize-html` via a server-only wix-utils subpath (wix-stores, wix-stores-v1); plain-text SEO meta (explicit entity decode); consumers acknowledge jay's `HTML-STRING-TRUST` once per page |
 
 ## Packages Covered
 

@@ -143,6 +143,7 @@ jay-stack dev
 
 | File | Plugin | Description |
 | --- | --- | --- |
+| [product-description.md](product-description.md) | wix-stores | `description` and `infoSections.plainDescription` on the product page are `html-string`: they render as HTML. |
 | [related-products.md](related-products.md) | wix-stores | Show a row of product cards at the bottom of a product detail page — same-category siblings, excluding the product being viewed. |
 | [store-configuration.md](store-configuration.md) | wix-stores | Project config for **Catalog V3** stores (`@jay-framework/wix-stores`). For Catalog V1, use `config/.wix-stores-v1.yaml` with `@jay-framework/wix-stores-v1`. |
 | [wix-stores-dashboard-content.md](wix-stores-dashboard-content.md) | wix-stores | **Plugin** `@jay-framework/wix-stores` · **contracts** `product-search`, `category-products`, `product-spotlight`, `category-list`, and the dynamic `product-page`. |

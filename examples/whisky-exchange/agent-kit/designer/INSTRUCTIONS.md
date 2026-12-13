@@ -143,6 +143,7 @@ jay-stack dev
 
 | File | Plugin | Description |
 | --- | --- | --- |
+| [product-description.md](product-description.md) | wix-stores-v1 | `description` and `infoSections.plainDescription` on the product page are `html-string`: they render as HTML. |
 | [store-configuration.md](store-configuration.md) | wix-stores-v1 | Optional project config for **Catalog V1** stores (`@jay-framework/wix-stores-v1`). For Catalog V3, use `config/.wix-stores.yaml` with `@jay-framework/wix-stores` instead. |
 | [wix-stores-v1-dashboard-content.md](wix-stores-v1-dashboard-content.md) | wix-stores-v1 | **Plugin** `@jay-framework/wix-stores-v1` · **contracts** `product-page`, `product-search`, `category-page`, `category-list`. |
 | [a11y-patterns.md](a11y-patterns.md) | a11y-validator | Common accessibility patterns and how to fix validation errors. Each section corresponds to an a11y-validator rule. |
