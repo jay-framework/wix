@@ -1,0 +1,17 @@
+[
+  {
+    "file": "src/pages/login/page.jay-html",
+    "severity": "warning",
+    "rule": "autocomplete-role"
+  },
+  {
+    "file": "src/pages/signup-missing/page.jay-html",
+    "severity": "error",
+    "rule": "autocomplete-role"
+  },
+  {
+    "file": "src/pages/combined-mixed/page.jay-html",
+    "severity": "warning",
+    "rule": "autocomplete-role"
+  }
+]
