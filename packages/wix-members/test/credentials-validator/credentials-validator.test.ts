@@ -597,7 +597,7 @@ describe('credential lifecycle validators', () => {
                     "import { WIX_MEMBERS_CONTEXT } from '@jay-framework/wix-members/client';\n" +
                     'function Interactive(props: any, refs: any, members: any) {\n' +
                     '    refs.form.onsubmit(async () => {\n' +
-                    "        const chosen = refs.password.value;\n" +
+                    '        const chosen = refs.password.value;\n' +
                     "        await members.login('a@b.c', chosen);\n" +
                     "        localStorage.setItem('lastLogin', chosen);\n" +
                     '    });\n    return { render: () => ({}) };\n}\n' +
