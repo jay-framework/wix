@@ -6,13 +6,17 @@
 
 1. **Credential lifecycle validators.** `jay-stack validate` now checks pages that log in or sign up members
    with `login()` / `register()`:
-   - `credentials-page`: `password-not-in-form`, `password-type` and `autocomplete-role` (errors), and
-     `identifier-autocomplete` (warning).
+   - `credentials-page`: `password-not-in-form` and `autocomplete-role` (errors on a real `type="password"`
+     field, warnings on a field found by name only), `password-type` and `identifier-autocomplete` (warnings).
    - `credentials-project` (project validator): `no-password-reset` and `token-in-storage` (warnings), and
-     `secret-in-storage` (error).
+     `secret-in-storage` (error when the value is the password passed to `login()`/`register()`, warning when
+     only the key names a password or secret).
+
+   Only certain findings are errors; a finding based on a name alone is a warning.
 
    Suppress per page with `<script type="application/jay-validations">wix-members: { <rule>: true }</script>`,
    or per project under `.jay` `validations.wix-members`.
+
 2. New guide `agent-kit/plugin/wix-members-direct-login.md`: form templates, autocomplete roles, password
    reset, and why there are no member passkeys yet.
 3. `typescript` (>=5) is an optional peer dependency: the validators parse page TS. Without it, validate

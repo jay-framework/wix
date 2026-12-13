@@ -349,3 +349,24 @@ Third review round found two error-severity false positives.
 - **Combined login + sign-up pages.** This narrows the Implementation Results rule ("needs both roles" is added when no form is mixed). A page calling both APIs whose forms live in child components (`<login-form:form/>`, `<SignupForm/>`), with one plain form next to a component, or with only a passkey button, got "needs one form per role". The validator cannot see inside components. Now the missing-role finding needs plain forms with password fields, and is reported only when the page has no component tags or when two plain forms use the same role. `combined-one-role/` (one plain form, no components) still reports.
 
 Each case was reproduced first by a named test (ad hoc page in a temp dir) and confirmed red before the fix; the reviewer's correct-page probes are kept as passing tests. The guide's `password-type` and `autocomplete-role` sections describe the narrowed detection. Tests: 50/50.
+
+## Follow-up (2026-12-13): name-based findings are warnings
+
+Five review rounds found error-severity false positives that all came from guessing by name. Decision (approved by product): a rule that guesses from names must not fail CI. A finding that rests only on a field `ref`/`name`/`id` or on a storage key name is a **warning**; **errors** stay only for certain cases.
+
+| Rule                                                                                     | Error (certain)                                                                                                 | Warning (name only)                                                    |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `password-not-in-form`                                                                   | field has `type="password"`                                                                                     | field found by name                                                    |
+| `password-type`                                                                          | —                                                                                                               | always (the field is not `type="password"`, so only its name marks it) |
+| `autocomplete-role`                                                                      | every field involved has `type="password"`                                                                      | any field involved found by name                                       |
+| `secret-in-storage`                                                                      | value is the identifier passed as the password (second) argument of `login()`/`register()` in the same function | key's last word is `password`/`passwd`/`pwd`/`secret`                  |
+| `identifier-autocomplete`, `no-password-reset`, `token-in-storage`, `typescript-missing` | —                                                                                                               | unchanged (already warnings)                                           |
+
+Not detected as certain: a stored value read from a `type="password"` DOM field. The project validator sees only TS, and tying a `refs.x.value` to the field's type would need a cross-file join; such writes still get the key-name warning when the key names a password.
+
+Also in this round:
+
+- `isSecretKey` matched a password word anywhere, so `setItem('showPassword','true')` and `setItem('passwordResetSentAt','1')` got errors. It now reuses `isPasswordFieldName` (last word) plus a last-word `secret`. `showPassword` still ends in "password", so a write whose value is a boolean or number literal (`'true'`, `'1'`, `false`) is not a secret either. `token-in-storage` is unchanged. The unused `isPasswordName` was removed.
+- A `type="password"` field with `autocomplete="one-time-code"` (PIN/OTP) is skipped by `autocomplete-role`.
+
+Expected severities in `password-type/`, `storage-receivers/` and `secret-in-storage/` were changed to the new values as a deliberate spec change; `secret-in-storage/src/lib/sign-in.ts` adds the certain (error) cases and `near-miss/` the two flag keys. Named tests cover name-only page fields, mixed roles with a name-only field, and the one-time-code field. All were confirmed red (11 failing) before the fix. Tests: 53/53.

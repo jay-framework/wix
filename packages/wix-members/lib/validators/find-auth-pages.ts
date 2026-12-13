@@ -25,6 +25,11 @@ export interface StorageWrite {
     file: string;
     key: string;
     line: number;
+    /**
+     * `password` when the value is provably the password argument of login()/register();
+     * `flag` when it is a boolean or number literal, which cannot be a credential.
+     */
+    value: 'password' | 'flag' | 'unknown';
 }
 
 export interface CredentialScan {
@@ -239,9 +244,45 @@ class ProjectScanner {
                 return;
             const line =
                 sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
-            writes.push({ file: this.relative(file), key: key.text, line });
+            const value = this.classifyStoredValue(node, node.arguments[1]);
+            writes.push({ file: this.relative(file), key: key.text, line, value });
         });
         return writes;
+    }
+
+    private classifyStoredValue(
+        setItemCall: TypeScript.CallExpression,
+        value: TypeScript.Expression | undefined,
+    ): StorageWrite['value'] {
+        const ts = this.ts;
+        if (!value) return 'unknown';
+        if (isFlagLiteral(ts, value)) return 'flag';
+        if (!ts.isIdentifier(value)) return 'unknown';
+        const scope = enclosingFunctionBody(ts, setItemCall);
+        return scope && this.passwordArgumentNames(scope).has(value.text) ? 'password' : 'unknown';
+    }
+
+    /** Identifiers passed as the password (second) argument of login()/register() in `scope`. */
+    private passwordArgumentNames(scope: TypeScript.Node): Set<string> {
+        const ts = this.ts;
+        const names = new Set<string>();
+        this.visit(scope, (node) => {
+            if (!ts.isCallExpression(node)) return;
+            const callee = ts.isPropertyAccessExpression(node.expression)
+                ? node.expression.name.text
+                : ts.isIdentifier(node.expression)
+                  ? node.expression.text
+                  : undefined;
+            const password = node.arguments[1];
+            if (
+                (callee === 'login' || callee === 'register') &&
+                password &&
+                ts.isIdentifier(password)
+            ) {
+                names.add(password.text);
+            }
+        });
+        return names;
     }
 
     private parse(file: string): TypeScript.SourceFile {
@@ -262,6 +303,25 @@ class ProjectScanner {
 
 interface HelperFunction {
     fn: TypeScript.SignatureDeclaration & { body?: TypeScript.Node };
+}
+
+function isFlagLiteral(ts: TypeScriptApi, value: TypeScript.Expression): boolean {
+    if (value.kind === ts.SyntaxKind.TrueKeyword || value.kind === ts.SyntaxKind.FalseKeyword) {
+        return true;
+    }
+    if (ts.isNumericLiteral(value)) return true;
+    if (!ts.isStringLiteral(value) && !ts.isNoSubstitutionTemplateLiteral(value)) return false;
+    return /^(true|false|-?\d+(\.\d+)?)$/.test(value.text);
+}
+
+function enclosingFunctionBody(
+    ts: TypeScriptApi,
+    node: TypeScript.Node,
+): TypeScript.Node | undefined {
+    for (let current = node.parent; current; current = current.parent) {
+        if (ts.isFunctionLike(current)) return (current as { body?: TypeScript.Node }).body;
+    }
+    return undefined;
 }
 
 function isAuthCall(call: MemberCall): call is AuthCall {

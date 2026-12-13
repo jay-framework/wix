@@ -1,11 +1,21 @@
 [
   {
     "file": "src/lib/remember.ts",
-    "severity": "error",
+    "severity": "warning",
     "rule": "secret-in-storage"
   },
   {
     "file": "src/lib/remember.ts",
+    "severity": "warning",
+    "rule": "secret-in-storage"
+  },
+  {
+    "file": "src/lib/sign-in.ts",
+    "severity": "error",
+    "rule": "secret-in-storage"
+  },
+  {
+    "file": "src/lib/sign-in.ts",
     "severity": "error",
     "rule": "secret-in-storage"
   }

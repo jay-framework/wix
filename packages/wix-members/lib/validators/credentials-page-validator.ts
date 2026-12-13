@@ -170,13 +170,25 @@ function finding(
     };
 }
 
+/**
+ * A finding is certain only for a real type="password" field; one found by its name alone is
+ * a guess and must not fail CI (Design Log #74, severity follow-up).
+ */
+function severityFor(fields: InputField[]): 'error' | 'warning' {
+    return fields.every(hasPasswordType) ? 'error' : 'warning';
+}
+
+function hasPasswordType(field: InputField): boolean {
+    return typeof field.type === 'string' && field.type.toLowerCase() === 'password';
+}
+
 function passwordNotInForm(passwordFields: InputField[]): RuleFinding[] {
     return passwordFields
         .filter((field) => !field.form)
         .map((field) =>
             finding(
                 'password-not-in-form',
-                'error',
+                severityFor([field]),
                 field,
                 `${field.label} is a password field outside any <form>, so password managers do not reliably offer to save it and Enter does not submit.`,
                 'Wrap the fields in <form ref="form"> with a <button type="submit"> and handle the form submit event.',
@@ -190,7 +202,7 @@ function passwordType(passwordFields: InputField[]): RuleFinding[] {
         .map((field) =>
             finding(
                 'password-type',
-                'error',
+                'warning',
                 field,
                 `${field.label} holds a password but has type="${typeof field.type === 'string' ? field.type : 'text'}", so it is shown on screen and not treated as a password.`,
                 'Set type="password" (a show/hide toggle may bind type="{…}").',
@@ -205,7 +217,11 @@ function autocompleteRole(
     calls: Set<AuthCall>,
     hasComponents: boolean,
 ): RuleFinding[] {
-    const checked = passwordFields.filter((field) => field.autocomplete !== BOUND);
+    const checked = passwordFields.filter(
+        (field) =>
+            field.autocomplete !== BOUND &&
+            !tokens(field.autocomplete as string | undefined).includes('one-time-code'),
+    );
     if (calls.size === 2) return combinedPageRoles(checked, hasComponents);
     const [call] = [...calls];
     const role = ROLE[call];
@@ -214,7 +230,7 @@ function autocompleteRole(
         .map((field) =>
             finding(
                 'autocomplete-role',
-                'error',
+                severityFor([field]),
                 field,
                 `This page calls ${call}(), so ${field.label} must use autocomplete="${role}" (found ${foundToken(field)}).`,
                 `Set autocomplete="${role}".`,
@@ -229,7 +245,9 @@ function autocompleteRole(
  */
 function combinedPageRoles(passwordFields: InputField[], hasComponents: boolean): RuleFinding[] {
     const rolesByForm = new Map<any, Set<string>>();
+    const fieldsByForm = new Map<any, InputField[]>();
     for (const field of passwordFields.filter((f) => f.form)) {
+        fieldsByForm.set(field.form, [...(fieldsByForm.get(field.form) ?? []), field]);
         const roles = rolesByForm.get(field.form) ?? new Set<string>();
         tokens(field.autocomplete as string | undefined)
             .filter((token) => token === ROLE.login || token === ROLE.register)
@@ -242,12 +260,12 @@ function combinedPageRoles(passwordFields: InputField[], hasComponents: boolean)
         rolesByForm.set(field.form, roles);
     }
     const findings: RuleFinding[] = [];
-    for (const roles of rolesByForm.values()) {
+    for (const [form, roles] of rolesByForm) {
         if (roles.size > 1) {
             findings.push(
                 finding(
                     'autocomplete-role',
-                    'error',
+                    severityFor(fieldsByForm.get(form) ?? []),
                     undefined,
                     `A <form> on this login + sign-up page mixes password roles (${[...roles].join(', ')}); each form must be all current-password (login) or all new-password (sign-up).`,
                     'Give the login form autocomplete="current-password" and the sign-up form autocomplete="new-password".',
@@ -259,7 +277,7 @@ function combinedPageRoles(passwordFields: InputField[], hasComponents: boolean)
         findings.push(
             finding(
                 'autocomplete-role',
-                'error',
+                severityFor([...fieldsByForm.values()].flat()),
                 undefined,
                 'This page calls login() and register(), so it needs one <form> with autocomplete="current-password" and one with autocomplete="new-password".',
                 'Split it into a login form (current-password) and a sign-up form (new-password).',

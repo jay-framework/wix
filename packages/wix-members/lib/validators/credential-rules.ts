@@ -22,7 +22,6 @@ export function ruleSuggestion(text: string, section: string): string {
 }
 
 const PASSWORD_SEGMENTS = new Set(['password', 'passwd', 'pwd']);
-const SECRET_SEGMENTS = new Set([...PASSWORD_SEGMENTS, 'secret']);
 
 /** Splits `newPassword`, `confirm-password`, `api_access.key` into lowercase segments. */
 export function nameSegments(name: string): string[] {
@@ -30,10 +29,6 @@ export function nameSegments(name: string): string[] {
         .split(/[-_.\s]+/)
         .flatMap((part) => part.match(/[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+/g) ?? [])
         .map((segment) => segment.toLowerCase());
-}
-
-export function isPasswordName(name: string): boolean {
-    return nameSegments(name).some((segment) => PASSWORD_SEGMENTS.has(segment));
 }
 
 /** Trailing words that still name the password itself: `new_password_again`. */
@@ -49,8 +44,12 @@ export function isPasswordFieldName(name: string): boolean {
     return PASSWORD_SEGMENTS.has(segments.at(-1) ?? '');
 }
 
+/**
+ * A storage key whose last word names a password or secret, by the same rule as field names:
+ * `password`, `userPassword`, `clientSecret` yes; `passwordResetSentAt`, `passkey` no.
+ */
 export function isSecretKey(key: string): boolean {
-    return nameSegments(key).some((segment) => SECRET_SEGMENTS.has(segment));
+    return isPasswordFieldName(key) || nameSegments(key).at(-1) === 'secret';
 }
 
 export function isTokenKey(key: string): boolean {

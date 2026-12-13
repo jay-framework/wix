@@ -51,25 +51,31 @@ function noPasswordReset(scan: CredentialScan): ProjectValidationFinding[] {
 }
 
 function secretInStorage(writes: StorageWrite[]): ProjectValidationFinding[] {
-    return writes
-        .filter((write) => isSecretKey(write.key))
-        .map((write) => ({
-            severity: 'error' as const,
-            file: write.file,
-            message: ruleMessage(
-                'secret-in-storage',
-                `Line ${write.line} stores '${write.key}' in Web Storage; any script on the site can read it.`,
-            ),
-            suggestion: ruleSuggestion(
-                'Never store passwords or secrets in the browser; let the password manager remember them.',
-                'secret-in-storage',
-            ),
-        }));
+    return writes.filter(isSecretWrite).map((write) => ({
+        // Only a value provably the login()/register() password is certain; a key name is a guess.
+        severity: write.value === 'password' ? ('error' as const) : ('warning' as const),
+        file: write.file,
+        message: ruleMessage(
+            'secret-in-storage',
+            write.value === 'password'
+                ? `Line ${write.line} stores the password passed to login()/register() under '${write.key}' in Web Storage; any script on the site can read it.`
+                : `Line ${write.line} stores '${write.key}' in Web Storage; any script on the site can read it.`,
+        ),
+        suggestion: ruleSuggestion(
+            'Never store passwords or secrets in the browser; let the password manager remember them.',
+            'secret-in-storage',
+        ),
+    }));
+}
+
+function isSecretWrite(write: StorageWrite): boolean {
+    if (write.value === 'password') return true;
+    return write.value !== 'flag' && isSecretKey(write.key);
 }
 
 function tokenInStorage(writes: StorageWrite[]): ProjectValidationFinding[] {
     return writes
-        .filter((write) => !isSecretKey(write.key) && isTokenKey(write.key))
+        .filter((write) => !isSecretWrite(write) && isTokenKey(write.key))
         .map((write) => ({
             severity: 'warning' as const,
             file: write.file,

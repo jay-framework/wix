@@ -30,8 +30,10 @@ interface RawFinding {
 }
 
 const SECRET_IN_STORAGE_FINDINGS: ComparableFinding[] = [
-    { file: 'src/lib/remember.ts', severity: 'error', rule: 'secret-in-storage' },
-    { file: 'src/lib/remember.ts', severity: 'error', rule: 'secret-in-storage' },
+    { file: 'src/lib/remember.ts', severity: 'warning', rule: 'secret-in-storage' },
+    { file: 'src/lib/remember.ts', severity: 'warning', rule: 'secret-in-storage' },
+    { file: 'src/lib/sign-in.ts', severity: 'error', rule: 'secret-in-storage' },
+    { file: 'src/lib/sign-in.ts', severity: 'error', rule: 'secret-in-storage' },
 ];
 
 describe('credential lifecycle validators', () => {
@@ -353,6 +355,59 @@ describe('credential lifecycle validators', () => {
             expect(findings).toEqual([]);
         });
 
+        /**
+         * Bug: a password field that holds a PIN or one-time code (type="password",
+         * autocomplete="one-time-code") got an autocomplete-role error.
+         * Found in: review of the credential lifecycle validators (Design Log #74, severity follow-up).
+         * Expected: no findings.
+         * Actual: one autocomplete-role error on the pin field.
+         */
+        it('does not flag a one-time-code password field', async () => {
+            const findings = await validateAdHocPage(
+                'login',
+                '<div><form ref="form"><input ref="email" type="email" autocomplete="username"/>' +
+                    '<input ref="password" type="password" autocomplete="current-password"/>' +
+                    '<input ref="pin" type="password" autocomplete="one-time-code"/></form></div>',
+            );
+            expect(findings).toEqual([]);
+        });
+
+        /**
+         * Bug: findings that rest only on a field name failed CI as errors, though the name is
+         * a guess (five review rounds found name-based false errors).
+         * Found in: review of the credential lifecycle validators (Design Log #74, severity follow-up).
+         * Expected: password-not-in-form, password-type and autocomplete-role, all warnings.
+         * Actual: all three are errors.
+         */
+        it('reports name-only password fields as warnings', async () => {
+            const findings = await validateAdHocPage(
+                'signup',
+                '<div><input ref="newPassword"/></div>',
+            );
+            expect(findings.map((f) => [ruleOf(f.message), f.severity]).sort()).toEqual([
+                ['autocomplete-role', 'warning'],
+                ['password-not-in-form', 'warning'],
+                ['password-type', 'warning'],
+            ]);
+        });
+
+        /**
+         * Bug: a combined page form whose only password field is named, not typed, got an
+         * autocomplete-role error for mixed roles.
+         * Found in: review of the credential lifecycle validators (Design Log #74, severity follow-up).
+         * Expected: the mixed-roles finding is a warning.
+         * Actual: it is an error.
+         */
+        it('reports mixed roles as a warning when a field is only named a password', async () => {
+            const findings = await validateAdHocPage(
+                'combined',
+                '<div><form ref="form"><input ref="password" type="password" autocomplete="current-password"/>' +
+                    '<input ref="newPassword" type="text" autocomplete="new-password"/></form><SignupForm/></div>',
+            );
+            const roleFindings = findings.filter((f) => ruleOf(f.message) === 'autocomplete-role');
+            expect(roleFindings.map((f) => f.severity)).toEqual(['warning']);
+        });
+
         it('flags a combined page whose two plain forms both use current-password', async () => {
             const findings = await validateAdHocPage(
                 'combined',
@@ -477,6 +532,10 @@ function listJayHtmlFiles(projectRoot: string, dir = projectRoot): string[] {
         if (entry.isDirectory()) return listJayHtmlFiles(projectRoot, full);
         return entry.name.endsWith('.jay-html') ? [path.relative(projectRoot, full)] : [];
     });
+}
+
+function ruleOf(message: string): string | undefined {
+    return message.match(RULE_PREFIX)?.[1];
 }
 
 function toComparable(finding: RawFinding): ComparableFinding {

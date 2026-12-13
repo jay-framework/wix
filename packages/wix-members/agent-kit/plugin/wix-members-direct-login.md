@@ -71,12 +71,17 @@ function SignupInteractive(props, refs, members) {
 
 ## Rules
 
-### password-not-in-form (error)
+**Severity.** A finding is an **error** (fails CI) only when it is certain: the field really has
+`type="password"`, or the stored value is provably the password passed to `login()`/`register()`. A finding
+that rests only on a name (a field's `ref`/`name`/`id`, or a storage key) is a **warning**, because a
+name is a guess.
+
+### password-not-in-form (error; warning for a field found by name only)
 
 A password field with no `<form>` around it. Password managers detect save and update reliably only on
 a real form, and Enter submits only there. Fix: wrap the fields in `<form>` and use `<button type="submit">`.
 
-### password-type (error)
+### password-type (warning)
 
 A field named like a password (`ref`/`name`/`id` whose **last** word is `password`, `passwd` or `pwd`,
 optionally followed by `again`/`confirm`/`confirmation`/`repeat`, e.g. `newPassword`, `confirm-password`,
@@ -85,9 +90,10 @@ optionally followed by `again`/`confirm`/`confirmation`/`repeat`, e.g. `newPassw
 `type="{passwordInputType}"`. The name only marks a password field when the type is `password`,
 `text`, absent or bound. Any other explicit type (`email`, `tel`, `checkbox`, `hidden`, `submit`, ...)
 is not a password field, so a `resetPasswordEmail` email input, a `showPassword` checkbox or a hidden
-`password_reset_token` is fine.
+`password_reset_token` is fine. This rule is always a warning: the field is not `type="password"`, so only its
+name says it holds a password.
 
-### autocomplete-role (error)
+### autocomplete-role (error; warning for a field found by name only)
 
 The `autocomplete` token must match what the page does:
 
@@ -99,6 +105,9 @@ The `autocomplete` token must match what the page does:
 
 On a page that calls both, forms inside child components are not visible to the check. A missing role is
 reported only when the page has no component tags, or when two plain forms use the same role.
+
+A `type="password"` field with `autocomplete="one-time-code"` holds a PIN or one-time code, not the
+account password, so this rule skips it.
 
 With the wrong token, the manager fills an old password on sign-up instead of generating a new one.
 A change-password page that calls `login()` to re-authenticate can suppress this rule for that page.
@@ -114,9 +123,16 @@ generic form checks, not here.)
 The project calls `login()`, but no page calls `sendPasswordReset(email)`. Add a "Forgot password?" page.
 If you rely on Wix-hosted reset, suppress it in `.jay`.
 
-### secret-in-storage (error)
+### secret-in-storage (error or warning)
 
-`localStorage` / `sessionStorage` (`window.` or `globalThis.` too) `.setItem('password' | 'secret' | …)`.
+`localStorage` / `sessionStorage` (`window.` or `globalThis.` too) `.setItem(…)` of a credential:
+
+- **error**: the value is the password argument passed to `login()`/`register()` in the same function,
+  whatever the key;
+- **warning**: the key's last word is `password`, `passwd`, `pwd` or `secret` (`password`, `userPassword`,
+  `clientSecret`). `showPassword`-style keys stored with `'true'`/`'false'` or a number, and keys such as
+  `passwordResetSentAt`, are not flagged.
+
 Never store a password or secret in the browser; any script on the site can read it. The password manager
 remembers passwords.
 
