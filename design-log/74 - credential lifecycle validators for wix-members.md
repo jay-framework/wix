@@ -370,3 +370,20 @@ Also in this round:
 - A `type="password"` field with `autocomplete="one-time-code"` (PIN/OTP) is skipped by `autocomplete-role`.
 
 Expected severities in `password-type/`, `storage-receivers/` and `secret-in-storage/` were changed to the new values as a deliberate spec change; `secret-in-storage/src/lib/sign-in.ts` adds the certain (error) cases and `near-miss/` the two flag keys. Named tests cover name-only page fields, mixed roles with a name-only field, and the one-time-code field. All were confirmed red (11 failing) before the fix. Tests: 53/53.
+
+## Follow-up (2026-12-13): a guessed page purpose is a warning
+
+The sixth review round found three error-severity false positives. Principle (approved by product): anything inferred by guessing is a **warning**; only certain facts are **errors**. Guesses include field and key names, and the page's purpose inferred from which `login()`/`register()` calls it makes.
+
+- **Sign-up that logs in afterwards.** One form of `new-password` fields whose handler awaits `register()` then `login()` got "needs one form with current-password and one with new-password". The combined-page check now runs only when the page has **two or more plain `<form>`s with password fields**, and is a **warning**. `combined-one-role/` (one form) no longer reports; `combined-mixed/` reports a warning.
+- **Account settings.** A page calling `login()` to re-check the current password, with a `current-password` field and a `type="password" autocomplete="new-password"` field, got "must use current-password". `autocomplete-role` is now split:
+  - **error** (warning if the field is found by name only): a password field whose `autocomplete` is missing or holds no password token (`current-password`, `new-password`, `one-time-code`; section and `webauthn` qualifiers allowed);
+  - **warning**: the token does not match the role the page's API calls suggest;
+  - **no finding**: a form with both a `current-password` and a `new-password` field (a change-password form). This replaces the "mixed roles" check, so `autocomplete-role/signup` (current-password + new-password in one form) no longer reports.
+- **A non-Wix `login()`.** `secret-in-storage` counted any callee named `login`/`register`, so `analytics.login(provider, token)` followed by `localStorage.setItem('session', token)` was an error. Now only calls that reach wix-members count: named or aliased imports and namespace imports from `@jay-framework/wix-members(/client)`, a parameter typed `WixMembersContext` (also destructured), and the `WIX_MEMBERS_CONTEXT` parameter of `.withInteractive` in any enclosing function. `secret-in-storage/src/lib/sign-in.ts` now types its parameter `WixMembersContext`; untyped `members: any` no longer counts.
+
+Severity summary after this round — errors: `password-not-in-form` on a `type="password"` field; `autocomplete-role` for a `type="password"` field with no password token; `secret-in-storage` when the stored value is the wix-members `login()`/`register()` password. Everything else is a warning.
+
+Expected values in `autocomplete-role/expected-findings.json` and two existing ad hoc tests were changed on purpose to follow the principle. Each case was reproduced first by a named test (10 red) before the fix. Tests: 66/66.
+
+Known limits: cookie writes (`document.cookie`) are not checked; a hard-coded numeric password literal stored in web storage is treated as a flag and skipped by the value rule.

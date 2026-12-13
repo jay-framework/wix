@@ -93,24 +93,31 @@ is not a password field, so a `resetPasswordEmail` email input, a `showPassword`
 `password_reset_token` is fine. This rule is always a warning: the field is not `type="password"`, so only its
 name says it holds a password.
 
-### autocomplete-role (error; warning for a field found by name only)
+### autocomplete-role (error or warning)
 
-The `autocomplete` token must match what the page does:
+**Error** (certain): a `type="password"` field whose `autocomplete` is missing or holds no password token.
+Password tokens are `current-password`, `new-password` and `one-time-code`; section names
+(`section-signup`) and `webauthn` may sit next to them. A field found by name only gets a warning instead.
 
-| Page calls | Every password field |
+**Warning** (inferred): the token does not match what the page seems to do. The page's purpose is guessed
+from the APIs it calls:
+
+| Page calls | Expected token |
 |---|---|
-| `login()` | `autocomplete="current-password"` |
-| `register()` | `autocomplete="new-password"` (password and confirm) |
-| both | one form all `current-password`, another all `new-password` |
+| `login()` | `current-password` |
+| `register()` | `new-password` (password and confirm) |
+| both, from two or more plain forms with password fields | one form `current-password`, another `new-password` |
 
-On a page that calls both, forms inside child components are not visible to the check. A missing role is
-reported only when the page has no component tags, or when two plain forms use the same role.
+Not flagged:
 
-A `type="password"` field with `autocomplete="one-time-code"` holds a PIN or one-time code, not the
-account password, so this rule skips it.
+- a form with both a `current-password` and a `new-password` field: a change-password form, even on a
+  page that calls `login()` to re-check the current password;
+- a single sign-up form that calls `register()` and then `login()`;
+- a `one-time-code` field (a PIN or one-time code, not the account password);
+- forms inside child components, which the check cannot see. On a page that calls both APIs, a missing
+  role is reported only when the page has no component tags, or when two plain forms use the same role.
 
 With the wrong token, the manager fills an old password on sign-up instead of generating a new one.
-A change-password page that calls `login()` to re-authenticate can suppress this rule for that page.
 
 ### identifier-autocomplete (warning)
 
@@ -127,8 +134,10 @@ If you rely on Wix-hosted reset, suppress it in `.jay`.
 
 `localStorage` / `sessionStorage` (`window.` or `globalThis.` too) `.setItem(…)` of a credential:
 
-- **error**: the value is the password argument passed to `login()`/`register()` in the same function,
-  whatever the key;
+- **error**: the value is the password argument passed to the wix-members `login()`/`register()` in the
+  same function, whatever the key. Only calls that reach wix-members count: the context parameter
+  (`WIX_MEMBERS_CONTEXT` in `.withInteractive`, or a parameter typed `WixMembersContext`) or an import
+  from the package. A `login()` of another SDK does not;
 - **warning**: the key's last word is `password`, `passwd`, `pwd` or `secret` (`password`, `userPassword`,
   `clientSecret`). `showPassword`-style keys stored with `'true'`/`'false'` or a number, and keys such as
   `passwordResetSentAt`, are not flagged.

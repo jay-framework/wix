@@ -211,87 +211,109 @@ function passwordType(passwordFields: InputField[]): RuleFinding[] {
 }
 
 const ROLE: Record<AuthCall, string> = { login: 'current-password', register: 'new-password' };
+const PASSWORD_TOKENS = new Set([ROLE.login, ROLE.register, 'one-time-code']);
 
+/**
+ * Certain: a password field whose autocomplete holds no password token at all (error on a real
+ * type="password" field). Inferred: which of current-password / new-password the page needs,
+ * guessed from the APIs it calls, so a mismatch is only a warning (Design Log #74, purpose
+ * follow-up). A form with both roles is a change-password form and is never flagged.
+ */
 function autocompleteRole(
     passwordFields: InputField[],
     calls: Set<AuthCall>,
     hasComponents: boolean,
 ): RuleFinding[] {
-    const checked = passwordFields.filter(
-        (field) =>
-            field.autocomplete !== BOUND &&
-            !tokens(field.autocomplete as string | undefined).includes('one-time-code'),
+    const checked = passwordFields.filter((field) => field.autocomplete !== BOUND);
+    const withRole = checked.filter((field) => passwordToken(field) !== undefined);
+    return [
+        ...checked.filter((field) => passwordToken(field) === undefined).map(missingRole),
+        ...(calls.size === 2
+            ? combinedPageRoles(withRole, hasComponents)
+            : mismatchedRoles(withRole, [...calls][0])),
+    ];
+}
+
+function passwordToken(field: InputField): string | undefined {
+    return tokens(field.autocomplete as string | undefined).find((t) => PASSWORD_TOKENS.has(t));
+}
+
+function missingRole(field: InputField): RuleFinding {
+    return finding(
+        'autocomplete-role',
+        severityFor([field]),
+        field,
+        `${field.label} is a password field without a password autocomplete token (found ${foundToken(field)}), so password managers do not fill or save it.`,
+        'Set autocomplete="current-password" on a login form or autocomplete="new-password" on a sign-up form.',
     );
-    if (calls.size === 2) return combinedPageRoles(checked, hasComponents);
-    const [call] = [...calls];
+}
+
+function mismatchedRoles(fields: InputField[], call: AuthCall): RuleFinding[] {
     const role = ROLE[call];
-    return checked
-        .filter((field) => !tokens(field.autocomplete as string | undefined).includes(role))
+    return fields
+        .filter((field) => !isInChangePasswordForm(field, fields))
+        .filter(
+            (field) => passwordToken(field) !== 'one-time-code' && passwordToken(field) !== role,
+        )
         .map((field) =>
             finding(
                 'autocomplete-role',
-                severityFor([field]),
+                'warning',
                 field,
-                `This page calls ${call}(), so ${field.label} must use autocomplete="${role}" (found ${foundToken(field)}).`,
-                `Set autocomplete="${role}".`,
+                `This page calls ${call}(), so ${field.label} probably needs autocomplete="${role}" (found ${foundToken(field)}).`,
+                `Set autocomplete="${role}", or suppress this rule if the page has another purpose.`,
             ),
         );
+}
+
+function isInChangePasswordForm(field: InputField, fields: InputField[]): boolean {
+    if (!field.form) return false;
+    const formTokens = new Set(fields.filter((f) => f.form === field.form).map(passwordToken));
+    return formTokens.has(ROLE.login) && formTokens.has(ROLE.register);
 }
 
 /**
- * A page calling both login() and register(): one homogeneous form per role. Forms inside
- * child components are invisible here, so a missing role is reported only when no component
- * could supply it, or when two plain forms claim the same role.
+ * A page calling both login() and register() with two or more plain forms holding password
+ * fields: expect one login form and one sign-up form. One form calling both APIs is a sign-up
+ * that logs in afterwards, so it is not checked. Forms inside child components are invisible
+ * here, so a missing role is reported only when no component could supply it, or when two
+ * plain forms claim the same role. The page's purpose is inferred, so this is a warning.
  */
-function combinedPageRoles(passwordFields: InputField[], hasComponents: boolean): RuleFinding[] {
-    const rolesByForm = new Map<any, Set<string>>();
-    const fieldsByForm = new Map<any, InputField[]>();
-    for (const field of passwordFields.filter((f) => f.form)) {
-        fieldsByForm.set(field.form, [...(fieldsByForm.get(field.form) ?? []), field]);
-        const roles = rolesByForm.get(field.form) ?? new Set<string>();
-        tokens(field.autocomplete as string | undefined)
-            .filter((token) => token === ROLE.login || token === ROLE.register)
-            .forEach((token) => roles.add(token));
-        if (
-            !tokens(field.autocomplete as string | undefined).some((t) => t.endsWith('-password'))
-        ) {
-            roles.add('none');
-        }
-        rolesByForm.set(field.form, roles);
-    }
-    const findings: RuleFinding[] = [];
-    for (const [form, roles] of rolesByForm) {
-        if (roles.size > 1) {
-            findings.push(
-                finding(
-                    'autocomplete-role',
-                    severityFor(fieldsByForm.get(form) ?? []),
-                    undefined,
-                    `A <form> on this login + sign-up page mixes password roles (${[...roles].join(', ')}); each form must be all current-password (login) or all new-password (sign-up).`,
-                    'Give the login form autocomplete="current-password" and the sign-up form autocomplete="new-password".',
-                ),
-            );
-        }
-    }
-    if (!findings.length && rolesByForm.size && missesRole(rolesByForm, hasComponents)) {
-        findings.push(
-            finding(
-                'autocomplete-role',
-                severityFor([...fieldsByForm.values()].flat()),
-                undefined,
-                'This page calls login() and register(), so it needs one <form> with autocomplete="current-password" and one with autocomplete="new-password".',
-                'Split it into a login form (current-password) and a sign-up form (new-password).',
-            ),
-        );
-    }
-    return findings;
-}
-
-function missesRole(rolesByForm: Map<any, Set<string>>, hasComponents: boolean): boolean {
-    const formRoles = [...rolesByForm.values()].map((roles) => [...roles][0]);
+function combinedPageRoles(fields: InputField[], hasComponents: boolean): RuleFinding[] {
+    const formRoles = plainFormRoles(fields);
+    if (formRoles.length < 2) return [];
     const missing = !formRoles.includes(ROLE.login) || !formRoles.includes(ROLE.register);
     const duplicated = new Set(formRoles).size < formRoles.length;
-    return missing && (!hasComponents || duplicated);
+    if (!missing || (hasComponents && !duplicated)) return [];
+    return [
+        finding(
+            'autocomplete-role',
+            'warning',
+            undefined,
+            'This page calls login() and register() from separate forms, so it probably needs one <form> with autocomplete="current-password" and one with autocomplete="new-password".',
+            'Give the login form autocomplete="current-password" and the sign-up form autocomplete="new-password".',
+        ),
+    ];
+}
+
+/** One role per plain form with a login or sign-up role; `change-password` when it has both. */
+function plainFormRoles(fields: InputField[]): string[] {
+    const tokensByForm = new Map<any, Set<string | undefined>>();
+    for (const field of fields.filter((f) => f.form)) {
+        const formTokens = tokensByForm.get(field.form) ?? new Set();
+        formTokens.add(passwordToken(field));
+        tokensByForm.set(field.form, formTokens);
+    }
+    return [...tokensByForm.values()].map(formRole).filter((role) => role !== undefined);
+}
+
+function formRole(formTokens: Set<string | undefined>): string | undefined {
+    const hasLogin = formTokens.has(ROLE.login);
+    const hasRegister = formTokens.has(ROLE.register);
+    if (hasLogin && hasRegister) return 'change-password';
+    if (hasLogin) return ROLE.login;
+    if (hasRegister) return ROLE.register;
+    return undefined;
 }
 
 function foundToken(field: InputField): string {

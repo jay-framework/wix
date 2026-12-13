@@ -45,6 +45,7 @@ const MEMBERS_MODULES = new Set([
     '@jay-framework/wix-members/client',
 ]);
 const CONTEXT_EXPORT = 'WIX_MEMBERS_CONTEXT';
+const CONTEXT_TYPE_EXPORT = 'WixMembersContext';
 const MEMBER_CALLS = new Set<MemberCall>(['login', 'register', 'sendPasswordReset']);
 const STORAGE_RECEIVERS = new Set(
     ['localStorage', 'sessionStorage'].flatMap((name) => [
@@ -259,30 +260,69 @@ class ProjectScanner {
         if (isFlagLiteral(ts, value)) return 'flag';
         if (!ts.isIdentifier(value)) return 'unknown';
         const scope = enclosingFunctionBody(ts, setItemCall);
-        return scope && this.passwordArgumentNames(scope).has(value.text) ? 'password' : 'unknown';
+        if (!scope) return 'unknown';
+        const passwords = this.passwordArgumentNames(scope, this.membersBindingsAt(setItemCall));
+        return passwords.has(value.text) ? 'password' : 'unknown';
     }
 
-    /** Identifiers passed as the password (second) argument of login()/register() in `scope`. */
-    private passwordArgumentNames(scope: TypeScript.Node): Set<string> {
+    /**
+     * Identifiers passed as the password (second) argument of the wix-members login()/register()
+     * in `scope`. A same-named method of anything else (an analytics SDK, a local module) does
+     * not count.
+     */
+    private passwordArgumentNames(scope: TypeScript.Node, members: MembersBindings): Set<string> {
         const ts = this.ts;
         const names = new Set<string>();
         this.visit(scope, (node) => {
             if (!ts.isCallExpression(node)) return;
-            const callee = ts.isPropertyAccessExpression(node.expression)
-                ? node.expression.name.text
-                : ts.isIdentifier(node.expression)
-                  ? node.expression.text
-                  : undefined;
+            const call = membersCallName(ts, node.expression, members);
             const password = node.arguments[1];
-            if (
-                (callee === 'login' || callee === 'register') &&
-                password &&
-                ts.isIdentifier(password)
-            ) {
+            if (call && isAuthCall(call) && password && ts.isIdentifier(password)) {
                 names.add(password.text);
             }
         });
         return names;
+    }
+
+    /**
+     * The names through which `node` can reach wix-members: imports from the package (functions,
+     * namespaces) and, in each enclosing function, a parameter typed `WixMembersContext` or bound
+     * to WIX_MEMBERS_CONTEXT by `.withInteractive`.
+     */
+    private membersBindingsAt(node: TypeScript.Node): MembersBindings {
+        const ts = this.ts;
+        const sourceFile = node.getSourceFile();
+        const imports = membersImports(ts, sourceFile);
+        const members: MembersBindings = {
+            receivers: new Set(imports.namespaces),
+            functions: new Map(imports.functions),
+        };
+        const interactiveParameters = this.interactiveParametersIn(sourceFile, imports.context);
+        for (let current = node.parent; current; current = current.parent) {
+            if (!ts.isFunctionLike(current)) continue;
+            const body = (current as { body?: TypeScript.Node }).body;
+            const interactive = body && interactiveParameters.get(body);
+            if (interactive) bindContextName(ts, interactive, members.receivers, members.functions);
+            for (const parameter of current.parameters) {
+                if (isTypedAs(ts, parameter.type, imports.contextTypes)) {
+                    bindContextName(ts, parameter.name, members.receivers, members.functions);
+                }
+            }
+        }
+        return members;
+    }
+
+    private interactiveParametersIn(
+        sourceFile: TypeScript.SourceFile,
+        contextName: string | undefined,
+    ): Map<TypeScript.Node, TypeScript.BindingName> {
+        const parameters = new Map<TypeScript.Node, TypeScript.BindingName>();
+        if (!contextName) return parameters;
+        this.visit(sourceFile, (node) => {
+            const component = this.interactiveContextParameter(node, sourceFile, contextName);
+            if (component) parameters.set(component.body, component.parameter);
+        });
+        return parameters;
     }
 
     private parse(file: string): TypeScript.SourceFile {
@@ -305,6 +345,72 @@ interface HelperFunction {
     fn: TypeScript.SignatureDeclaration & { body?: TypeScript.Node };
 }
 
+/** Names in a file that reach wix-members: receivers (`x.login`) and functions (`login`). */
+interface MembersBindings {
+    receivers: Set<string>;
+    /** Local name → wix-members method name. */
+    functions: Map<string, string>;
+}
+
+interface MembersImports {
+    namespaces: string[];
+    functions: [string, string][];
+    contextTypes: Set<string>;
+    context: string | undefined;
+}
+
+function membersImports(ts: TypeScriptApi, sourceFile: TypeScript.SourceFile): MembersImports {
+    const imports: MembersImports = {
+        namespaces: [],
+        functions: [],
+        contextTypes: new Set(),
+        context: importedContextName(ts, sourceFile),
+    };
+    for (const statement of sourceFile.statements) {
+        if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier))
+            continue;
+        if (!MEMBERS_MODULES.has(statement.moduleSpecifier.text)) continue;
+        const named = statement.importClause?.namedBindings;
+        if (named && ts.isNamespaceImport(named)) imports.namespaces.push(named.name.text);
+        if (!named || !ts.isNamedImports(named)) continue;
+        for (const element of named.elements) {
+            const exported = (element.propertyName ?? element.name).text;
+            if (exported === CONTEXT_TYPE_EXPORT) imports.contextTypes.add(element.name.text);
+            else imports.functions.push([element.name.text, exported]);
+        }
+    }
+    return imports;
+}
+
+function isTypedAs(
+    ts: TypeScriptApi,
+    type: TypeScript.TypeNode | undefined,
+    typeNames: Set<string>,
+): boolean {
+    return (
+        !!type &&
+        ts.isTypeReferenceNode(type) &&
+        ts.isIdentifier(type.typeName) &&
+        typeNames.has(type.typeName.text)
+    );
+}
+
+function membersCallName(
+    ts: TypeScriptApi,
+    callee: TypeScript.Expression,
+    members: MembersBindings,
+): string | undefined {
+    if (ts.isIdentifier(callee)) return members.functions.get(callee.text);
+    if (
+        ts.isPropertyAccessExpression(callee) &&
+        ts.isIdentifier(callee.expression) &&
+        members.receivers.has(callee.expression.text)
+    ) {
+        return callee.name.text;
+    }
+    return undefined;
+}
+
 function isFlagLiteral(ts: TypeScriptApi, value: TypeScript.Expression): boolean {
     if (value.kind === ts.SyntaxKind.TrueKeyword || value.kind === ts.SyntaxKind.FalseKeyword) {
         return true;
@@ -324,7 +430,7 @@ function enclosingFunctionBody(
     return undefined;
 }
 
-function isAuthCall(call: MemberCall): call is AuthCall {
+function isAuthCall(call: string): call is AuthCall {
     return call === 'login' || call === 'register';
 }
 

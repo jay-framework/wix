@@ -395,17 +395,18 @@ describe('credential lifecycle validators', () => {
          * Bug: a combined page form whose only password field is named, not typed, got an
          * autocomplete-role error for mixed roles.
          * Found in: review of the credential lifecycle validators (Design Log #74, severity follow-up).
-         * Expected: the mixed-roles finding is a warning.
+         * Expected: no autocomplete-role finding; a form with current-password and new-password
+         * is a change-password form (purpose follow-up).
          * Actual: it is an error.
          */
-        it('reports mixed roles as a warning when a field is only named a password', async () => {
+        it('does not flag a current-password + new-password form on a combined page', async () => {
             const findings = await validateAdHocPage(
                 'combined',
                 '<div><form ref="form"><input ref="password" type="password" autocomplete="current-password"/>' +
                     '<input ref="newPassword" type="text" autocomplete="new-password"/></form><SignupForm/></div>',
             );
             const roleFindings = findings.filter((f) => ruleOf(f.message) === 'autocomplete-role');
-            expect(roleFindings.map((f) => f.severity)).toEqual(['warning']);
+            expect(roleFindings).toEqual([]);
         });
 
         it('flags a combined page whose two plain forms both use current-password', async () => {
@@ -413,8 +414,85 @@ describe('credential lifecycle validators', () => {
                 'combined',
                 `<div>${LOGIN_FORM}${LOGIN_FORM.replace('ref="form"', 'ref="other"')}<SignupForm/></div>`,
             );
-            expect(findings).toHaveLength(1);
-            expect(findings[0].message).toMatch(/^\[wix-members\/autocomplete-role\]/);
+            expect(findings.map((f) => [ruleOf(f.message), f.severity])).toEqual([
+                ['autocomplete-role', 'warning'],
+            ]);
+        });
+
+        /**
+         * Bug: a sign-up page with one form of new-password fields that awaits register() and
+         * then login() got "needs one form with current-password and one with new-password".
+         * Found in: review of the credential lifecycle validators (Design Log #74, purpose follow-up).
+         * Expected: no findings; one form calling both APIs is a normal sign-up.
+         * Actual: one autocomplete-role error.
+         */
+        it('does not flag a sign-up form that registers and then logs in', async () => {
+            const findings = await validateAdHocPage(
+                'combined',
+                '<div><form ref="form"><input ref="email" type="email" autocomplete="username"/>' +
+                    '<input ref="password" type="password" autocomplete="new-password"/>' +
+                    '<input ref="confirmPassword" type="password" autocomplete="new-password"/>' +
+                    '<button type="submit">Sign up</button></form></div>',
+            );
+            expect(findings).toEqual([]);
+        });
+
+        /**
+         * Bug: an account-settings page that calls login() to re-check the current password got
+         * an error on its new-password field ("must use current-password").
+         * Found in: review of the credential lifecycle validators (Design Log #74, purpose follow-up).
+         * Expected: no findings; a form with current-password and new-password is a change-password form.
+         * Actual: one autocomplete-role error on the newPassword field.
+         */
+        it('does not flag a change-password form on a page that calls login()', async () => {
+            const findings = await validateAdHocPage(
+                'login',
+                '<div><form ref="form"><input ref="email" type="email" autocomplete="username"/>' +
+                    '<input ref="password" type="password" autocomplete="current-password"/>' +
+                    '<input ref="newPassword" type="password" autocomplete="new-password"/></form></div>',
+            );
+            expect(findings).toEqual([]);
+        });
+
+        /**
+         * Bug: choosing current-password vs new-password from the API the page calls is a guess
+         * about the page's purpose, yet a mismatch failed CI as an error.
+         * Found in: review of the credential lifecycle validators (Design Log #74, purpose follow-up).
+         * Expected: one autocomplete-role warning.
+         * Actual: one autocomplete-role error.
+         */
+        it('reports a role that does not match the page API as a warning', async () => {
+            const findings = await validateAdHocPage(
+                'login',
+                '<div><form ref="form"><input ref="email" type="email" autocomplete="username"/>' +
+                    '<input ref="password" type="password" autocomplete="new-password"/></form></div>',
+            );
+            expect(findings.map((f) => [ruleOf(f.message), f.severity])).toEqual([
+                ['autocomplete-role', 'warning'],
+            ]);
+        });
+
+        it.each(['off', 'username', ''])(
+            'reports a type="password" field with autocomplete="%s" as an error',
+            async (value) => {
+                const findings = await validateAdHocPage(
+                    'login',
+                    '<div><form ref="form"><input ref="email" type="email" autocomplete="username"/>' +
+                        `<input ref="password" type="password" autocomplete="${value}"/></form></div>`,
+                );
+                expect(findings.map((f) => [ruleOf(f.message), f.severity])).toEqual([
+                    ['autocomplete-role', 'error'],
+                ]);
+            },
+        );
+
+        it('accepts section and webauthn qualifiers on a password token', async () => {
+            const findings = await validateAdHocPage(
+                'signup',
+                '<div><form ref="form"><input ref="email" type="email" autocomplete="email"/>' +
+                    '<input ref="password" type="password" autocomplete="section-signup new-password webauthn"/></form></div>',
+            );
+            expect(findings).toEqual([]);
         });
 
         it.each([
@@ -440,6 +518,94 @@ describe('credential lifecycle validators', () => {
             ],
         ])('reports nothing for a correct %s page (case %#)', async (kind, body) => {
             expect(await validateAdHocPage(kind, body)).toEqual([]);
+        });
+    });
+
+    describe('when a storage write follows a login() call', () => {
+        const tempRoots: string[] = [];
+        afterEach(() => {
+            for (const dir of tempRoots.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
+        });
+
+        async function validateStoreFile(source: string) {
+            const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wix-members-store-'));
+            tempRoots.push(root);
+            fs.mkdirSync(path.join(root, 'src/lib'), { recursive: true });
+            fs.writeFileSync(path.join(root, 'src/lib/store.ts'), source);
+            const findings = await validateCredentialsProject({ projectRoot: root });
+            return findings.map((f) => [ruleOf(f.message), f.severity]);
+        }
+
+        /**
+         * Bug: any callee named login or register counted, so storing the token passed to an
+         * analytics login() got a secret-in-storage error.
+         * Found in: review of the credential lifecycle validators (Design Log #74, purpose follow-up).
+         * Expected: no findings.
+         * Actual: one secret-in-storage error.
+         */
+        it('ignores a login() that is not from wix-members', async () => {
+            const findings = await validateStoreFile(
+                'declare const analytics: any;\n' +
+                    'export async function track(provider: string, token: string) {\n' +
+                    '    await analytics.login(provider, token);\n' +
+                    "    localStorage.setItem('session', token);\n}\n",
+            );
+            expect(findings).toEqual([]);
+        });
+
+        /**
+         * Bug: a login() imported from a local module counted as the wix-members login().
+         * Found in: review of the credential lifecycle validators (Design Log #74, purpose follow-up).
+         * Expected: no findings (the key names no secret).
+         * Actual: one secret-in-storage error.
+         */
+        it('ignores a login() imported from a non-wix-members module', async () => {
+            const findings = await validateStoreFile(
+                "import { login } from './auth';\n" +
+                    'export async function a(email: string, code: string) {\n' +
+                    '    await login(email, code);\n' +
+                    "    localStorage.setItem('lastCode', code);\n}\n",
+            );
+            expect(findings).toEqual([]);
+        });
+
+        it.each([
+            [
+                'an aliased import',
+                "import { login as signIn } from '@jay-framework/wix-members';\n" +
+                    'export async function a(email: string, chosen: string) {\n' +
+                    '    await signIn(email, chosen);\n' +
+                    "    localStorage.setItem('lastLogin', chosen);\n}\n",
+            ],
+            [
+                'a namespace import',
+                "import * as members from '@jay-framework/wix-members/client';\n" +
+                    'export async function a(email: string, chosen: string) {\n' +
+                    '    await members.register(email, chosen);\n' +
+                    "    localStorage.setItem('lastLogin', chosen);\n}\n",
+            ],
+            [
+                'a destructured WixMembersContext parameter',
+                "import type { WixMembersContext as Members } from '@jay-framework/wix-members';\n" +
+                    'export async function a({ login: logIn }: Members, email: string, chosen: string) {\n' +
+                    '    await logIn(email, chosen);\n' +
+                    "    localStorage.setItem('lastLogin', chosen);\n}\n",
+            ],
+            [
+                'the WIX_MEMBERS_CONTEXT of an interactive component',
+                "import { makeJayStackComponent } from '@jay-framework/fullstack-component';\n" +
+                    "import { WIX_MEMBERS_CONTEXT } from '@jay-framework/wix-members/client';\n" +
+                    'function Interactive(props: any, refs: any, members: any) {\n' +
+                    '    refs.form.onsubmit(async () => {\n' +
+                    "        const chosen = refs.password.value;\n" +
+                    "        await members.login('a@b.c', chosen);\n" +
+                    "        localStorage.setItem('lastLogin', chosen);\n" +
+                    '    });\n    return { render: () => ({}) };\n}\n' +
+                    'export const page = makeJayStackComponent().withProps()' +
+                    '.withContexts(WIX_MEMBERS_CONTEXT).withInteractive(Interactive);\n',
+            ],
+        ])('reports storing the wix-members password from %s as an error', async (_, source) => {
+            expect(await validateStoreFile(source)).toEqual([['secret-in-storage', 'error']]);
         });
     });
 
