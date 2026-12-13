@@ -53,17 +53,13 @@ function resolveAddMenuTemplatePath(): string {
 
 /**
  * Write Add Menu catalog from package template (Design Log #20 W1).
- * Idempotent: skips when output exists unless ctx.force.
+ * Always rewritten: the catalog is package-owned, so a skip-if-exists copy never picked up upgrades.
  *
  * Q8 note: product-page prompt references agent-kit/materialized-contracts/wix-stores/product-page.jay-contract,
  * which is materialized by the existing wix-stores setup / agent-kit flow (not by this writer).
  */
-function writeAddMenuCatalog(ctx: { projectRoot: string; force: boolean }): string | null {
+function writeAddMenuCatalog(ctx: { projectRoot: string }): string {
     const outputPath = path.join(ctx.projectRoot, ADD_MENU_OUTPUT_REL);
-
-    if (fs.existsSync(outputPath) && !ctx.force) {
-        return null;
-    }
 
     const templatePath = resolveAddMenuTemplatePath();
     const templateContent = fs.readFileSync(templatePath, 'utf-8');
@@ -276,10 +272,7 @@ export async function generateWixStoresAgentKit(
 
     const agentKitCreated: string[] = [];
 
-    const addMenuStatic = writeAddMenuCatalog(ctx);
-    if (addMenuStatic) {
-        agentKitCreated.push(addMenuStatic);
-    }
+    agentKitCreated.push(writeAddMenuCatalog(ctx));
     agentKitCreated.push(
         ...copyAiditorAddMenuThumbnails(ctx, resolvePackageAgentKitPath, 'wix-stores'),
     );

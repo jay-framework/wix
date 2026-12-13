@@ -80,7 +80,7 @@ export async function generateWixMediaAgentKit(
     const addMenuItems = buildMediaAddMenuItems(mediaFiles);
     const addMenuGenerated = writeGeneratedAddMenuCatalog(ctx.projectRoot, addMenuItems);
 
-    const settingsGenerated = materializeWixMediaAiditorSettings(ctx.projectRoot, ctx.force);
+    const settingsGenerated = materializeWixMediaAiditorSettings(ctx.projectRoot);
 
     const agentKitCreated = [
         `agent-kit/references/${ctx.pluginName}/MEDIA-INDEX.md`,
