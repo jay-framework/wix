@@ -406,3 +406,7 @@ Review found two certain-looking errors that were guesses:
 Reproduced first by three named tests (red), then fixed. Guide updated (both copies identical).
 Known limits: an untyped `members: any` parameter is not recognised as wix-members; a form mixing
 `current-password` and `new-password` is always treated as a change-password form.
+
+### Follow-up: switch-case scope (2026-12-13)
+
+A `const` declared in a `switch` case now shadows the password argument, because the case block counts as a scope. Reproduced first by a named test (red), then fixed. wix-members 70/70.

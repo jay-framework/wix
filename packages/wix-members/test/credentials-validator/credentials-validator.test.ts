@@ -618,6 +618,27 @@ describe('credential lifecycle validators', () => {
             expect(findings).toEqual([]);
         });
 
+        /**
+         * Bug: a const declared inside a switch case did not shadow the password parameter,
+         * so storing it was reported as an error.
+         * Found in: review of the credential lifecycle validators (Design Log #74, symbol follow-up).
+         * Expected: no findings.
+         * Actual: one secret-in-storage error.
+         */
+        it('ignores a switch-case variable with the password name', async () => {
+            const findings = await validateStoreFile(
+                "import { login } from '@jay-framework/wix-members';\n" +
+                    'export async function a(email: string, password: string, mode: string) {\n' +
+                    '    await login(email, password);\n' +
+                    '    switch (mode) {\n' +
+                    "        case 'x':\n" +
+                    "            const password = 'unrelated';\n" +
+                    "            localStorage.setItem('lastItem', password);\n" +
+                    '    }\n}\n',
+            );
+            expect(findings).toEqual([]);
+        });
+
         it.each([
             [
                 'an aliased import',

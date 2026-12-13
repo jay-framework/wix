@@ -487,14 +487,24 @@ function declarationsInScope(ts: TypeScriptApi, scope: TypeScript.Node): TypeScr
             ? declarationListIdentifiers(ts, initializer)
             : [];
     }
+    if (ts.isCaseBlock(scope)) {
+        return scope.clauses.flatMap((clause) => variableStatementIdentifiers(ts, clause.statements));
+    }
     if (ts.isBlock(scope) || ts.isSourceFile(scope) || ts.isModuleBlock(scope)) {
-        return scope.statements.flatMap((statement) =>
-            ts.isVariableStatement(statement)
-                ? declarationListIdentifiers(ts, statement.declarationList)
-                : [],
-        );
+        return variableStatementIdentifiers(ts, scope.statements);
     }
     return [];
+}
+
+function variableStatementIdentifiers(
+    ts: TypeScriptApi,
+    statements: readonly TypeScript.Statement[],
+): TypeScript.Identifier[] {
+    return statements.flatMap((statement) =>
+        ts.isVariableStatement(statement)
+            ? declarationListIdentifiers(ts, statement.declarationList)
+            : [],
+    );
 }
 
 function hoistedVarIdentifiers(ts: TypeScriptApi, body: TypeScript.Node): TypeScript.Identifier[] {
