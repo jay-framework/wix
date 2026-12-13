@@ -37,14 +37,6 @@ describe('sanitizeCatalogHtml', () => {
     });
 
 
-    it('drops protocol-relative src', () => {
-        expect(sanitizeCatalogHtml('<img src="//evil.com/a.png">')).toBe('<img />');
-    });
-
-    it('drops relative href', () => {
-        expect(sanitizeCatalogHtml('<a href="/shoes">x</a>')).toBe('<a>x</a>');
-    });
-
     it('keeps tel: and mailto: links', () => {
         expect(sanitizeCatalogHtml('<a href="tel:+123">t</a><a href="mailto:a@b.c">m</a>')).toBe(
             '<a href="tel:+123">t</a><a href="mailto:a@b.c">m</a>',
@@ -214,5 +206,95 @@ describe('htmlToPlainText', () => {
 
     it('plain text drops script content', () => {
         expect(htmlToPlainText('<p>a</p><script>alert(1)</script>')).toBe('a');
+    });
+});
+
+/**
+ * Bug: relative URLs were dropped, so in-store links and images broke.
+ * Found in: Design Log #73, follow-up 2026-12-13 (PR review).
+ * Expected: relative, fragment, query and protocol-relative URLs are kept unchanged.
+ * Actual: the output was "<a>r</a><a>h</a><img />".
+ */
+describe('sanitizeCatalogHtml keeps relative URLs', () => {
+    it('keeps path, fragment and relative image URLs', () => {
+        const html = '<a href="/shop/sale">r</a><a href="#section">h</a><img src="/img.png" />';
+        expect(sanitizeCatalogHtml(html)).toBe(html);
+    });
+
+    it('keeps query, dot-relative and bare relative URLs', () => {
+        const html = '<a href="?page=2">q</a><a href="./x">d</a><a href="sale.html">s</a>';
+        expect(sanitizeCatalogHtml(html)).toBe(html);
+    });
+
+    it('keeps relative and protocol-relative srcset and src', () => {
+        const html = '<img src="//cdn.example.com/a.png" srcset="/a.png 1x, b.png 2x" />';
+        expect(sanitizeCatalogHtml(html)).toBe(html);
+    });
+
+    it('drops a javascript: scheme hidden by a leading entity', () => {
+        expect(sanitizeCatalogHtml('<a href="&#106;avascript:a">x</a>')).toBe('<a>x</a>');
+    });
+
+    it('drops a javascript: scheme split by a newline', () => {
+        expect(sanitizeCatalogHtml('<a href="java&#10;script:a">x</a>')).toBe('<a>x</a>');
+    });
+
+    it('drops an unknown scheme', () => {
+        expect(sanitizeCatalogHtml('<a href="foo:bar">x</a>')).toBe('<a>x</a>');
+    });
+});
+
+/**
+ * Bug: id, aria-*, role and anchor name were dropped, which broke in-page anchors and accessibility.
+ * Found in: Design Log #73, follow-up 2026-12-13 (PR review).
+ * Expected: these attributes are kept unchanged.
+ * Actual: "<p id=x aria-label=y>i</p>" came out as "<p>i</p>".
+ */
+describe('sanitizeCatalogHtml keeps id, aria and role', () => {
+    it('keeps id and aria-label', () => {
+        const html = '<p id="x" aria-label="y">i</p>';
+        expect(sanitizeCatalogHtml(html)).toBe(html);
+    });
+
+    it('keeps role and aria-hidden', () => {
+        const html = '<span role="note" aria-hidden="true">n</span>';
+        expect(sanitizeCatalogHtml(html)).toBe(html);
+    });
+
+    it('keeps name on an old-style anchor', () => {
+        const html = '<a name="top">t</a>';
+        expect(sanitizeCatalogHtml(html)).toBe(html);
+    });
+});
+
+/**
+ * Bug: a CSS escape hid url( from the style check, so url(javascript:) passed.
+ * Found in: Design Log #73, follow-up 2026-12-13 (PR review). Removing the backslash
+ * turned "u\72l(" into "u72l(" instead of decoding it to "url(".
+ * Expected: the style attribute is removed.
+ * Actual: the style passed unchanged.
+ */
+describe('sanitizeCatalogHtml decodes CSS escapes before checking style', () => {
+    it('drops url( written with a hex escape', () => {
+        expect(sanitizeCatalogHtml('<p style="background:u\\72l(javascript:a)">a</p>')).toBe(
+            '<p>a</p>',
+        );
+    });
+
+    it('drops url( written with a hex escape and a trailing space', () => {
+        expect(sanitizeCatalogHtml('<p style="background:\\75 rl(javascript:a)">a</p>')).toBe(
+            '<p>a</p>',
+        );
+    });
+
+    it('drops expression( written with a hex escape', () => {
+        expect(sanitizeCatalogHtml('<p style="width:e\\78pression(alert(1))">a</p>')).toBe(
+            '<p>a</p>',
+        );
+    });
+
+    it('keeps a style with a relative url(', () => {
+        const html = '<p style="background:url(/bg.png)">a</p>';
+        expect(sanitizeCatalogHtml(html)).toBe(html);
     });
 });

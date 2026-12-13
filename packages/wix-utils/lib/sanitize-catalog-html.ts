@@ -56,42 +56,75 @@ const RICH_TEXT_TAGS = [
     'figcaption',
 ];
 
-const PRESENTATIONAL_ATTRIBUTES = ['style', 'class', 'dir', 'align', 'valign', 'title', 'lang'];
+const GLOBAL_ATTRIBUTES = [
+    'style',
+    'class',
+    'dir',
+    'align',
+    'valign',
+    'title',
+    'lang',
+    'id',
+    'role',
+    'aria-*',
+];
 const TABLE_CELL_ATTRIBUTES = ['colspan', 'rowspan', 'scope', 'width', 'height'];
 
 const LINK_REL_WHEN_TARGET = 'noopener noreferrer';
-const SAFE_LINK_URL = /^(https?|mailto|tel):/i;
-const SAFE_IMAGE_URL = /^https?:/i;
-const UNSAFE_STYLE = /expression\s*\(|url\s*\(\s*['"]?(?!https?:)/i;
+const LINK_SCHEMES = ['http', 'https', 'mailto', 'tel'];
+const IMAGE_SCHEMES = ['http', 'https'];
+/** A scheme is anything before the first `:` that comes before any `/`, `?` or `#`. */
+const URL_SCHEME = /^([^/?#]*):/;
+const CSS_ESCAPE = /\\(?:([0-9a-f]{1,6})[ \t\n\r\f]?|([\s\S]))/gi;
+const CSS_COMMENT = /\/\*[\s\S]*?(\*\/|$)/g;
+const CSS_URL = /url\(\s*(['"]?)([^'")]*)/gi;
+const CSS_EXPRESSION = /expression\s*\(/i;
 
 const removeAttribute = (attribs: sanitizeHtml.Attributes, name: string) => {
     const { [name]: _removed, ...rest } = attribs;
     return rest;
 };
 
-/** Strips control characters, whitespace, CSS escapes and comments that hide a scheme or keyword. */
-const normalizeForCheck = (value: string) =>
-    value.replace(/[\u0000-\u0020\u007f\\]/g, '').replace(/\/\*.*?\*\//g, '');
+/** Strips control characters and whitespace, which browsers ignore inside a URL scheme. */
+const stripIgnoredCharacters = (value: string) => value.replace(/[\u0000- \u007f]/g, '');
+
+/**
+ * A URL is safe when it has no scheme (relative, `#fragment`, `?query`, `//host`)
+ * or one of the allowed schemes. The value is checked after removing characters
+ * browsers ignore, so an obfuscated scheme is never mistaken for a relative URL.
+ */
+function isSafeUrl(url: string, allowedSchemes: string[]): boolean {
+    const scheme = URL_SCHEME.exec(stripIgnoredCharacters(url))?.[1];
+    return scheme === undefined || allowedSchemes.includes(scheme.toLowerCase());
+}
 
 const isSafeSrcset = (srcset: string) =>
     srcset
         .split(',')
-        .every((candidate) => SAFE_IMAGE_URL.test(candidate.trim().split(/\s+/)[0] ?? ''));
+        .every((candidate) => isSafeUrl(candidate.trim().split(/\s+/)[0] ?? '', IMAGE_SCHEMES));
 
-/**
- * Drops a URL or style that could run code. Attribute values arrive entity-decoded.
- * Relative URLs are dropped too: only absolute http(s), mailto and tel links are kept.
- */
+/** Decodes CSS escapes per CSS Syntax: `\` + 1–6 hex digits (+ one space) or `\` + any character. */
+const decodeCssEscapes = (css: string) =>
+    css.replace(CSS_ESCAPE, (_match, hex: string | undefined, literal: string | undefined) =>
+        hex === undefined ? literal! : String.fromCodePoint(parseInt(hex, 16) || 0xfffd),
+    );
+
+function isSafeStyle(style: string): boolean {
+    const css = decodeCssEscapes(style).replace(CSS_COMMENT, '');
+    if (CSS_EXPRESSION.test(css)) return false;
+    return [...css.matchAll(CSS_URL)].every(([, , target]) => isSafeUrl(target, IMAGE_SCHEMES));
+}
+
+/** Drops a URL or style that could run code. Attribute values arrive entity-decoded. */
 function removeUnsafeValues(attribs: sanitizeHtml.Attributes): sanitizeHtml.Attributes {
     let safe = attribs;
-    if (safe.href !== undefined && !SAFE_LINK_URL.test(normalizeForCheck(safe.href)))
+    if (safe.href !== undefined && !isSafeUrl(safe.href, LINK_SCHEMES))
         safe = removeAttribute(safe, 'href');
-    if (safe.src !== undefined && !SAFE_IMAGE_URL.test(normalizeForCheck(safe.src)))
+    if (safe.src !== undefined && !isSafeUrl(safe.src, IMAGE_SCHEMES))
         safe = removeAttribute(safe, 'src');
     if (safe.srcset !== undefined && !isSafeSrcset(safe.srcset))
         safe = removeAttribute(safe, 'srcset');
-    if (safe.style !== undefined && UNSAFE_STYLE.test(normalizeForCheck(safe.style)))
-        safe = removeAttribute(safe, 'style');
+    if (safe.style !== undefined && !isSafeStyle(safe.style)) safe = removeAttribute(safe, 'style');
     return safe;
 }
 
@@ -108,8 +141,8 @@ const removeUnsafeAndAddNoopener: sanitizeHtml.Transformer = (tagName, attribs) 
 const CATALOG_HTML_OPTIONS: sanitizeHtml.IOptions = {
     allowedTags: RICH_TEXT_TAGS,
     allowedAttributes: {
-        '*': PRESENTATIONAL_ATTRIBUTES,
-        a: ['href', 'target', 'rel'],
+        '*': GLOBAL_ATTRIBUTES,
+        a: ['href', 'target', 'rel', 'name'],
         img: ['src', 'srcset', 'alt', 'width', 'height'],
         td: TABLE_CELL_ATTRIBUTES,
         th: TABLE_CELL_ATTRIBUTES,
@@ -119,10 +152,10 @@ const CATALOG_HTML_OPTIONS: sanitizeHtml.IOptions = {
         ol: ['start', 'type'],
         li: ['value'],
     },
-    allowedSchemes: ['http', 'https', 'mailto', 'tel'],
-    allowedSchemesByTag: { img: ['http', 'https'] },
+    allowedSchemes: LINK_SCHEMES,
+    allowedSchemesByTag: { img: IMAGE_SCHEMES },
     allowedSchemesAppliedToAttributes: ['href', 'src', 'srcset'],
-    allowProtocolRelative: false,
+    allowProtocolRelative: true,
     selfClosing: ['img', 'br', 'hr', 'col'],
     nonTextTags: NON_TEXT_TAGS,
     disallowedTagsMode: 'discard',

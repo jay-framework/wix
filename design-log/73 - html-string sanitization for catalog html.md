@@ -205,3 +205,13 @@ This log was written as #62. Main took numbers 60–71 first, so it is now #73. 
 - Unchanged: forced `rel="noopener noreferrer"` with a `target`, `htmlToPlainText`, and `null`/`undefined` returning `''` (now an explicit guard).
 
 **Results:** the four formatting tests (inline style, size chart, colspan/class/figure, headings/sub/sup/pre) and the relative/tel link tests failed first (6 red), then passed. wix-utils 37/37, wix-stores 44/44, wix-stores-v1 40/40, type check clean, all 6 examples validate with no errors. The designer guide `product-description.md` was updated in both store packages and the 5 example copies (byte-identical).
+
+## Follow-up (2026-12-13): relative URLs, id/aria, CSS escapes (PR review)
+
+The review found three gaps against the settled goal (remove only what can run code; never change how a normal description looks):
+
+- **Relative URLs were dropped** (`/shop/sale`, `#section`, `/img.png`). They cannot run code, so `href`, `src` and `srcset` now keep any URL with no scheme (path, `#fragment`, `?query`, `./x`, `//host`). A scheme is whatever precedes the first `:` before any `/`, `?` or `#`, read after removing control characters and whitespace, so an obfuscated `javascript:` is still a scheme and is dropped. Allowed schemes: `http, https, mailto, tel` (links), `http, https` (images). This supersedes the earlier rule that dropped relative URLs.
+- **`id`, `aria-*`, `role` were dropped.** Now kept on every allowed tag, plus `name` on `a`. `target`/`rel` on `a` unchanged (forced `rel="noopener noreferrer"` with a `target`).
+- **CSS escape bypass:** `u\72l(javascript:a)` passed because the backslash was deleted. The style check now decodes CSS escapes per CSS Syntax (`\` + 1-6 hex digits + optional whitespace, or `\` + any character), removes comments, then drops the style on `expression(` or a `url(` whose target has a non-http(s) scheme.
+
+**Results:** 10 new tests failed first (red), then passed. wix-utils 48/48, wix-stores 44/44, wix-stores-v1 40/40, type check clean, all 6 examples validate. Guide `product-description.md` updated in all 7 copies (byte-identical).
