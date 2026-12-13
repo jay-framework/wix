@@ -300,7 +300,8 @@ class ProjectScanner {
         let reassigned = false;
         this.visit(sourceFile, (node) => {
             if (reassigned || !ts.isIdentifier(node) || node === declaration) return;
-            if (node.text !== declaration.text || !isAssignmentTarget(ts, node)) return;
+            if (node.text !== declaration.text) return;
+            if (!isAssignmentTarget(ts, node) && !isVarRedeclarationWithValue(ts, node)) return;
             reassigned = declarationOf(ts, node) === declaration;
         });
         return reassigned;
@@ -483,28 +484,42 @@ function declarationsInScope(ts: TypeScriptApi, scope: TypeScript.Node): TypeScr
     }
     if (ts.isForStatement(scope) || ts.isForOfStatement(scope) || ts.isForInStatement(scope)) {
         const initializer = scope.initializer;
-        return initializer && ts.isVariableDeclarationList(initializer)
+        return initializer &&
+            ts.isVariableDeclarationList(initializer) &&
+            isBlockScoped(ts, initializer)
             ? declarationListIdentifiers(ts, initializer)
             : [];
     }
     if (ts.isCaseBlock(scope)) {
-        return scope.clauses.flatMap((clause) => variableStatementIdentifiers(ts, clause.statements));
+        return scope.clauses.flatMap((clause) =>
+            variableStatementIdentifiers(ts, clause.statements, { blockScopedOnly: true }),
+        );
     }
-    if (ts.isBlock(scope) || ts.isSourceFile(scope) || ts.isModuleBlock(scope)) {
-        return variableStatementIdentifiers(ts, scope.statements);
+    if (ts.isBlock(scope)) {
+        return variableStatementIdentifiers(ts, scope.statements, { blockScopedOnly: true });
+    }
+    if (ts.isSourceFile(scope) || ts.isModuleBlock(scope)) {
+        return variableStatementIdentifiers(ts, scope.statements, { blockScopedOnly: false });
     }
     return [];
 }
 
+/** `var` inside a block or loop belongs to the enclosing function (see hoistedVarIdentifiers). */
 function variableStatementIdentifiers(
     ts: TypeScriptApi,
     statements: readonly TypeScript.Statement[],
+    { blockScopedOnly }: { blockScopedOnly: boolean },
 ): TypeScript.Identifier[] {
     return statements.flatMap((statement) =>
-        ts.isVariableStatement(statement)
+        ts.isVariableStatement(statement) &&
+        (!blockScopedOnly || isBlockScoped(ts, statement.declarationList))
             ? declarationListIdentifiers(ts, statement.declarationList)
             : [],
     );
+}
+
+function isBlockScoped(ts: TypeScriptApi, list: TypeScript.VariableDeclarationList): boolean {
+    return (list.flags & ts.NodeFlags.BlockScoped) !== 0;
 }
 
 function hoistedVarIdentifiers(ts: TypeScriptApi, body: TypeScript.Node): TypeScript.Identifier[] {
@@ -555,6 +570,19 @@ function isConstDeclaration(ts: TypeScriptApi, declaration: TypeScript.Identifie
  * (destructuring included), an increment/decrement operand, or a for-in/of target expression.
  * Over-approximating only downgrades an error to the key-name warning.
  */
+/** `var x = value` naming a binding that already exists writes to that same binding. */
+function isVarRedeclarationWithValue(
+    ts: TypeScriptApi,
+    identifier: TypeScript.Identifier,
+): boolean {
+    const declarator = identifier.parent;
+    return (
+        ts.isVariableDeclaration(declarator) &&
+        declarator.name === identifier &&
+        declarator.initializer !== undefined
+    );
+}
+
 function isAssignmentTarget(ts: TypeScriptApi, identifier: TypeScript.Identifier): boolean {
     let child: TypeScript.Node = identifier;
     for (let node = identifier.parent; node; child = node, node = node.parent) {

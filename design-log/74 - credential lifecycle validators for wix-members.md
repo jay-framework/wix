@@ -410,3 +410,7 @@ Known limits: an untyped `members: any` parameter is not recognised as wix-membe
 ### Follow-up: switch-case scope (2026-12-13)
 
 A `const` declared in a `switch` case now shadows the password argument, because the case block counts as a scope. Reproduced first by a named test (red), then fixed. wix-members 70/70.
+
+### Follow-up: var redeclaration (2026-12-13)
+
+A second `var` declaration with a value counts as a write, and a `var` inside a block or loop belongs to its function (not the block). So storing a re-declared variable is no longer reported as storing the password. Reproduced first by two named tests (red), then fixed. wix-members 72/72.

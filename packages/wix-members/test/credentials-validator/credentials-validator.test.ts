@@ -639,6 +639,40 @@ describe('credential lifecycle validators', () => {
             expect(findings).toEqual([]);
         });
 
+        /**
+         * Bug: a second `var` declaration with a new value was not counted as a write,
+         * so storing the new value was reported as storing the password.
+         * Found in: review of the credential lifecycle validators (Design Log #74, symbol follow-up).
+         * Expected: no findings.
+         * Actual: one secret-in-storage error.
+         */
+        it.each([
+            [
+                'a var declared again',
+                "import { login } from '@jay-framework/wix-members';\n" +
+                    'declare function other(): string;\n' +
+                    'export async function a(email: string, input: string) {\n' +
+                    '    var chosen = input;\n' +
+                    '    await login(email, chosen);\n' +
+                    '    var chosen = other();\n' +
+                    "    localStorage.setItem('lastItem', chosen);\n}\n",
+            ],
+            [
+                'a parameter declared again by a var in a block',
+                "import { login } from '@jay-framework/wix-members';\n" +
+                    'declare function other(): string;\n' +
+                    'export async function a(email: string, chosen: string) {\n' +
+                    '    await login(email, chosen);\n' +
+                    '    if (email) {\n' +
+                    '        var chosen = other();\n' +
+                    '    }\n' +
+                    "    localStorage.setItem('lastItem', chosen);\n}\n",
+            ],
+        ])('ignores a value written by %s', async (_label, source) => {
+            const findings = await validateStoreFile(source);
+            expect(findings).toEqual([]);
+        });
+
         it.each([
             [
                 'an aliased import',
