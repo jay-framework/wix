@@ -191,3 +191,17 @@ Validation: none new in wix (jay's `HTML-STRING-TRUST` covers it). Agent-kit: on
 ## Follow-up (2026-12-12): renumbered to 73
 
 This log was written as #62. Main took numbers 60–71 first, so it is now #73. Code comments, tests and the index row point at #73. Video names that still say `wix-62-…` are local workspace recordings, not repo files. The log for #62 on main is a different topic.
+
+## Follow-up (2026-12-13): narrowed to executable content only
+
+**Decision (product, approved):** the sanitizer removes only what can run code or navigate to code, and keeps all normal formatting.
+
+**Why:** Wix converts product descriptions to rich content on save, which already removes scripts (see the live check above). This sanitizer is a second safety layer, so it must not change how a normal description looks. The original settings dropped inline `style` (colours, font sizes; the live bold span lost its weight) and table tags (a size chart rendered as "SizeChestM96"). Owners must not lose their design.
+
+**New settings** (`sanitize-catalog-html.ts`):
+- Kept tags: block and text tags plus `hr, sub, sup, pre, code`; tables (`table, thead, tbody, tfoot, tr, th, td, caption, colgroup, col`); `figure, figcaption`; `a`, `img`.
+- Kept attributes: `style, class, dir, align, valign, title, lang` on every allowed tag; `colspan, rowspan, scope, width, height` on cells; `span, width` on `col`/`colgroup`; `width, border, cellpadding, cellspacing` on `table`; `start, type` on `ol`; `value` on `li`; `href, target, rel` on `a`; `src, srcset, alt, width, height` on `img`.
+- Removed: every other tag (including `script, style, iframe, object, embed, form, input, button, base, meta, link, svg`), all `on*` attributes, and any `href`/`src`/`srcset` that is not absolute `http`/`https` (plus `mailto`/`tel` for `href`). This supersedes the original rule that kept relative links. `data:` images stay blocked, as before. A `style` value containing `expression(` or a `url(` with a non-http(s) scheme is dropped. The check runs on the entity-decoded value after stripping control characters, whitespace, backslashes and CSS comments.
+- Unchanged: forced `rel="noopener noreferrer"` with a `target`, `htmlToPlainText`, and `null`/`undefined` returning `''` (now an explicit guard).
+
+**Results:** the four formatting tests (inline style, size chart, colspan/class/figure, headings/sub/sup/pre) and the relative/tel link tests failed first (6 red), then passed. wix-utils 37/37, wix-stores 44/44, wix-stores-v1 40/40, type check clean, all 6 examples validate with no errors. The designer guide `product-description.md` was updated in both store packages and the 5 example copies (byte-identical).

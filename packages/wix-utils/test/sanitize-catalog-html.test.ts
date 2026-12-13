@@ -36,16 +36,84 @@ describe('sanitizeCatalogHtml', () => {
         );
     });
 
-    it('drops style and class attributes', () => {
-        expect(sanitizeCatalogHtml('<p style="color:red" class="x">a</p>')).toBe('<p>a</p>');
-    });
 
     it('drops protocol-relative src', () => {
         expect(sanitizeCatalogHtml('<img src="//evil.com/a.png">')).toBe('<img />');
     });
 
-    it('keeps relative href', () => {
-        expect(sanitizeCatalogHtml('<a href="/shoes">x</a>')).toBe('<a href="/shoes">x</a>');
+    it('drops relative href', () => {
+        expect(sanitizeCatalogHtml('<a href="/shoes">x</a>')).toBe('<a>x</a>');
+    });
+
+    it('keeps tel: and mailto: links', () => {
+        expect(sanitizeCatalogHtml('<a href="tel:+123">t</a><a href="mailto:a@b.c">m</a>')).toBe(
+            '<a href="tel:+123">t</a><a href="mailto:a@b.c">m</a>',
+        );
+    });
+
+    it('drops mixed-case and padded javascript: href', () => {
+        expect(sanitizeCatalogHtml('<a href="  JaVaScRiPt:alert(1)">x</a>')).toBe('<a>x</a>');
+    });
+
+    it('drops javascript: href with a control character', () => {
+        expect(sanitizeCatalogHtml('<a href="java\u0001script:alert(1)">x</a>')).toBe('<a>x</a>');
+    });
+
+    it('drops decimal-entity javascript: href', () => {
+        expect(
+            sanitizeCatalogHtml('<a href="&#106;&#97;&#118;&#97;script:alert(1)">x</a>'),
+        ).toBe('<a>x</a>');
+    });
+
+    it('drops vbscript: href', () => {
+        expect(sanitizeCatalogHtml('<a href="vbscript:msgbox(1)">x</a>')).toBe('<a>x</a>');
+    });
+
+    it('drops a javascript: candidate in srcset', () => {
+        expect(sanitizeCatalogHtml('<img srcset="javascript:alert(1) 1x">')).toBe('<img />');
+    });
+
+    it('removes svg script with its content', () => {
+        expect(sanitizeCatalogHtml('<svg><script>alert(1)</script></svg><p>a</p>')).toBe(
+            '<p>a</p>',
+        );
+    });
+
+    it('removes noscript mXSS payload', () => {
+        expect(
+            sanitizeCatalogHtml('<noscript><p title="</noscript><img src=x onerror=alert(1)>">'),
+        ).toBe('');
+    });
+
+    it('removes object, embed and form controls', () => {
+        expect(
+            sanitizeCatalogHtml(
+                '<object data="https://x">o</object><embed src="https://x"><form action="https://x"><input value="v"><button>b</button></form><p>a</p>',
+            ),
+        ).toBe('b<p>a</p>');
+    });
+
+    it('removes base, meta, link and style elements', () => {
+        expect(
+            sanitizeCatalogHtml(
+                '<base href="https://x"><meta http-equiv="refresh" content="0"><link rel="stylesheet" href="https://x"><style>p{}</style><p>a</p>',
+            ),
+        ).toBe('<p>a</p>');
+    });
+
+    it('drops a style with expression()', () => {
+        expect(sanitizeCatalogHtml('<p style="width:expression(alert(1))">a</p>')).toBe('<p>a</p>');
+    });
+
+    it('drops a style with url(javascript:)', () => {
+        expect(sanitizeCatalogHtml('<p style="background:url(javascript:alert(1))">a</p>')).toBe(
+            '<p>a</p>',
+        );
+    });
+
+    it('returns an empty string for null and undefined', () => {
+        expect(sanitizeCatalogHtml(null)).toBe('');
+        expect(sanitizeCatalogHtml(undefined)).toBe('');
     });
 
     it('replaces an existing rel with noopener noreferrer when target is set', () => {
@@ -96,6 +164,38 @@ describe('sanitizeCatalogHtml', () => {
         expect(sanitizeCatalogHtml('<p><strong>Hi</strong></p>')).toBe(
             '<p><strong>Hi</strong></p>',
         );
+    });
+});
+
+/**
+ * Bug: the sanitizer stripped normal merchant formatting, so descriptions looked different.
+ * Found in: Design Log #73, follow-up 2026-12-13 (live QA showed a bold span losing its style).
+ * Expected: inline style, class, tables (with colspan, rowspan, scope) and figure are kept.
+ * Actual: style and class are dropped and table tags are discarded, so a size chart
+ * renders as "SizeChestM96".
+ */
+describe('sanitizeCatalogHtml keeps normal formatting', () => {
+    it('keeps inline style', () => {
+        const html = '<p style="color:red;font-size:30px">Soft wool</p>';
+        expect(sanitizeCatalogHtml(html)).toBe(html);
+    });
+
+    it('keeps a size-chart table with its structure', () => {
+        const html =
+            '<table><caption>Sizes</caption><thead><tr><th scope="col">Size</th><th scope="col">Chest</th></tr></thead><tbody><tr><td>M</td><td>96</td></tr></tbody></table>';
+        expect(sanitizeCatalogHtml(html)).toBe(html);
+    });
+
+    it('keeps colspan, rowspan, class and figure', () => {
+        const html =
+            '<figure class="hero"><img src="https://x/a.png" alt="Vase" /><figcaption>Vase</figcaption></figure><table><tr><td colspan="2" rowspan="1">Fits</td></tr></table>';
+        expect(sanitizeCatalogHtml(html)).toBe(html);
+    });
+
+    it('keeps headings, hr, sub, sup, pre, code and dir', () => {
+        const html =
+            '<h3 dir="rtl">Care</h3><hr /><p>H<sub>2</sub>O and m<sup>2</sup></p><pre><code>x</code></pre>';
+        expect(sanitizeCatalogHtml(html)).toBe(html);
     });
 });
 

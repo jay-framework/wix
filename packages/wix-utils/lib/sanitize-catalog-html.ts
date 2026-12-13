@@ -19,46 +19,114 @@ const NON_TEXT_TAGS = [
 
 const BLOCK_TAGS = ['p', 'br', 'div', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote'];
 
+/**
+ * Everything Wix rich content produces for normal formatting (DL #73 follow-up 2026-12-13).
+ * Wix already cleans descriptions on save; this is a second layer that removes only
+ * what can run code, so the merchant's design is unchanged.
+ */
 const RICH_TEXT_TAGS = [
     ...BLOCK_TAGS,
+    'hr',
+    'span',
     'strong',
-    'em',
     'b',
+    'em',
     'i',
     'u',
     's',
+    'sub',
+    'sup',
+    'pre',
+    'code',
     'ul',
     'ol',
-    'span',
+    'table',
+    'thead',
+    'tbody',
+    'tfoot',
+    'tr',
+    'th',
+    'td',
+    'caption',
+    'colgroup',
+    'col',
     'a',
     'img',
+    'figure',
+    'figcaption',
 ];
 
+const PRESENTATIONAL_ATTRIBUTES = ['style', 'class', 'dir', 'align', 'valign', 'title', 'lang'];
+const TABLE_CELL_ATTRIBUTES = ['colspan', 'rowspan', 'scope', 'width', 'height'];
+
 const LINK_REL_WHEN_TARGET = 'noopener noreferrer';
+const SAFE_LINK_URL = /^(https?|mailto|tel):/i;
+const SAFE_IMAGE_URL = /^https?:/i;
+const UNSAFE_STYLE = /expression\s*\(|url\s*\(\s*['"]?(?!https?:)/i;
+
+const removeAttribute = (attribs: sanitizeHtml.Attributes, name: string) => {
+    const { [name]: _removed, ...rest } = attribs;
+    return rest;
+};
+
+/** Strips control characters, whitespace, CSS escapes and comments that hide a scheme or keyword. */
+const normalizeForCheck = (value: string) =>
+    value.replace(/[\u0000-\u0020\u007f\\]/g, '').replace(/\/\*.*?\*\//g, '');
+
+const isSafeSrcset = (srcset: string) =>
+    srcset
+        .split(',')
+        .every((candidate) => SAFE_IMAGE_URL.test(candidate.trim().split(/\s+/)[0] ?? ''));
+
+/**
+ * Drops a URL or style that could run code. Attribute values arrive entity-decoded.
+ * Relative URLs are dropped too: only absolute http(s), mailto and tel links are kept.
+ */
+function removeUnsafeValues(attribs: sanitizeHtml.Attributes): sanitizeHtml.Attributes {
+    let safe = attribs;
+    if (safe.href !== undefined && !SAFE_LINK_URL.test(normalizeForCheck(safe.href)))
+        safe = removeAttribute(safe, 'href');
+    if (safe.src !== undefined && !SAFE_IMAGE_URL.test(normalizeForCheck(safe.src)))
+        safe = removeAttribute(safe, 'src');
+    if (safe.srcset !== undefined && !isSafeSrcset(safe.srcset))
+        safe = removeAttribute(safe, 'srcset');
+    if (safe.style !== undefined && UNSAFE_STYLE.test(normalizeForCheck(safe.style)))
+        safe = removeAttribute(safe, 'style');
+    return safe;
+}
 
 /**
  * A link that opens a new browsing context gets `rel="noopener noreferrer"`.
  * The forced value replaces any merchant `rel` (e.g. `nofollow`) — accepted in DL #73.
  */
-const addNoopenerWhenTarget: sanitizeHtml.Transformer = (tagName, attribs) => {
-    if (!attribs.target) return { tagName, attribs };
-    return { tagName, attribs: { ...attribs, rel: LINK_REL_WHEN_TARGET } };
+const removeUnsafeAndAddNoopener: sanitizeHtml.Transformer = (tagName, attribs) => {
+    const safe = removeUnsafeValues(attribs);
+    if (!safe.target) return { tagName, attribs: safe };
+    return { tagName, attribs: { ...safe, rel: LINK_REL_WHEN_TARGET } };
 };
 
 const CATALOG_HTML_OPTIONS: sanitizeHtml.IOptions = {
     allowedTags: RICH_TEXT_TAGS,
     allowedAttributes: {
+        '*': PRESENTATIONAL_ATTRIBUTES,
         a: ['href', 'target', 'rel'],
-        img: ['src', 'alt', 'width', 'height'],
+        img: ['src', 'srcset', 'alt', 'width', 'height'],
+        td: TABLE_CELL_ATTRIBUTES,
+        th: TABLE_CELL_ATTRIBUTES,
+        col: ['span', 'width'],
+        colgroup: ['span', 'width'],
+        table: ['width', 'border', 'cellpadding', 'cellspacing'],
+        ol: ['start', 'type'],
+        li: ['value'],
     },
-    allowedSchemes: [],
-    allowedSchemesByTag: { a: ['http', 'https', 'mailto'], img: ['http', 'https'] },
-    allowedSchemesAppliedToAttributes: ['href', 'src'],
+    allowedSchemes: ['http', 'https', 'mailto', 'tel'],
+    allowedSchemesByTag: { img: ['http', 'https'] },
+    allowedSchemesAppliedToAttributes: ['href', 'src', 'srcset'],
     allowProtocolRelative: false,
-    selfClosing: ['img', 'br'],
+    selfClosing: ['img', 'br', 'hr', 'col'],
     nonTextTags: NON_TEXT_TAGS,
     disallowedTagsMode: 'discard',
-    transformTags: { a: addNoopenerWhenTarget },
+    transformTags: { '*': removeUnsafeAndAddNoopener },
 };
 
 const PLAIN_TEXT_OPTIONS: sanitizeHtml.IOptions = {
@@ -69,7 +137,8 @@ const PLAIN_TEXT_OPTIONS: sanitizeHtml.IOptions = {
 };
 
 /** Rich text safe to bind to an `html-string` tag. */
-export function sanitizeCatalogHtml(html: string): string {
+export function sanitizeCatalogHtml(html: string | null | undefined): string {
+    if (!html) return '';
     return sanitizeHtml(html, CATALOG_HTML_OPTIONS);
 }
 
