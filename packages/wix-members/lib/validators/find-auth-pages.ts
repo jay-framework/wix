@@ -575,12 +575,27 @@ function isVarRedeclarationWithValue(
     ts: TypeScriptApi,
     identifier: TypeScript.Identifier,
 ): boolean {
-    const declarator = identifier.parent;
-    return (
-        ts.isVariableDeclaration(declarator) &&
-        declarator.name === identifier &&
-        declarator.initializer !== undefined
-    );
+    const declarator = declaratorOfBindingName(ts, identifier);
+    return declarator !== undefined && declarator.initializer !== undefined;
+}
+
+/** The `var`/`let`/`const` declarator whose name (directly or inside a destructuring pattern) is `identifier`. */
+function declaratorOfBindingName(
+    ts: TypeScriptApi,
+    identifier: TypeScript.Identifier,
+): TypeScript.VariableDeclaration | undefined {
+    const parent = identifier.parent;
+    if (ts.isVariableDeclaration(parent)) return parent.name === identifier ? parent : undefined;
+    if (!ts.isBindingElement(parent) || parent.name !== identifier) return undefined;
+    let node: TypeScript.Node = parent;
+    while (
+        ts.isBindingElement(node) ||
+        ts.isObjectBindingPattern(node) ||
+        ts.isArrayBindingPattern(node)
+    ) {
+        node = node.parent;
+    }
+    return ts.isVariableDeclaration(node) ? node : undefined;
 }
 
 function isAssignmentTarget(ts: TypeScriptApi, identifier: TypeScript.Identifier): boolean {

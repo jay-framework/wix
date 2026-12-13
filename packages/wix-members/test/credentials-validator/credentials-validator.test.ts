@@ -668,6 +668,24 @@ describe('credential lifecycle validators', () => {
                     '    }\n' +
                     "    localStorage.setItem('lastItem', chosen);\n}\n",
             ],
+            [
+                'a var object pattern declared again',
+                "import { login } from '@jay-framework/wix-members';\n" +
+                    'declare function other(): string;\n' +
+                    'export async function a(email: string, chosen: string) {\n' +
+                    '    await login(email, chosen);\n' +
+                    '    var { chosen } = { chosen: other() };\n' +
+                    "    localStorage.setItem('lastItem', chosen);\n}\n",
+            ],
+            [
+                'a var array pattern declared again',
+                "import { login } from '@jay-framework/wix-members';\n" +
+                    'declare function other(): string;\n' +
+                    'export async function a(email: string, chosen: string) {\n' +
+                    '    await login(email, chosen);\n' +
+                    '    var [chosen] = [other()];\n' +
+                    "    localStorage.setItem('lastItem', chosen);\n}\n",
+            ],
         ])('ignores a value written by %s', async (_label, source) => {
             const findings = await validateStoreFile(source);
             expect(findings).toEqual([]);

@@ -414,3 +414,5 @@ A `const` declared in a `switch` case now shadows the password argument, because
 ### Follow-up: var redeclaration (2026-12-13)
 
 A second `var` declaration with a value counts as a write, and a `var` inside a block or loop belongs to its function (not the block). So storing a re-declared variable is no longer reported as storing the password. Reproduced first by two named tests (red), then fixed. wix-members 72/72.
+
+Destructuring re-declarations (`var { x } = …`, `var [x] = …`) also count as writes. Two more named tests (red first). wix-members 74/74.
