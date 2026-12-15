@@ -336,6 +336,9 @@ This project follows a rigorous design log methodology for all significant featu
 7. **Be brief**: Write short explanations and only what is most relevant
 8. **Draw Diagrams**: Use mermaid inline diagrams when it makes sense
 9. **Define verification criteria**: How do we know the implementation solves the original problem
+10. **Tag claims**: mark checkable claims ✅ verified (with file:line / command / test), ⚠️ assumed, or ♻️ inherited (cite source DL §). Inherited claims count as assumed until re-verified in current code. Code and proto comments are claims, not evidence.
+11. **Reversals**: when a DL reverses an earlier decision, append `↩️ Reversed by DL#N: <reason>` to the original DL and its index line. For high-stakes decisions, rejected alternatives may state "Revisit if: <observation>".
+12. **Same-obstacle tripwire (suggested)**: on the second workaround for one obstacle, name the shared cause in Prior Art before adding a third.
 
 ### When Implementing
 
@@ -346,6 +349,9 @@ This project follows a rigorous design log methodology for all significant featu
 5. **Document deviations**: Explain why implementation differs from design
 6. **Run tests**: Include test results (X/Y passing) in implementation notes
 7. **After Implementation**: Add a summary of deviations from original design
+8. **Resolve assumptions first**: before each phase, verify its ⚠️/♻️ claims against the code or by running them.
+9. **Claims falsified**: list in Implementation Results every claim (this DL or earlier) found wrong, and how. Write "none" if none.
+10. **Corrections travel**: on finding a wrong claim in any DL: append a ⚠️ Correction block (never edit in place), add a ⚠️ pointer in every DL that depends on it (grep design-log/), name the correction in the index line, and fix code/comments repeating it.
 
 ### On User Feedback
 
