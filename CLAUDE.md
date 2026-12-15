@@ -316,42 +316,56 @@ Key tsconfig settings:
 
 ## Design Log Methodology
 
-This project follows a rigorous design log methodology for all significant features and architectural changes. Design logs are located in `./design-log/`.
+This project follows a rigorous design log methodology for all significant features and architectural changes. Design logs live in `./design-log/`. **The design log is the source of truth.** Any plan — whether provided by the user, generated during plan mode, or inferred — must be validated against the design log before implementation. If a plan deviates from the design log, flag the deviation and follow the design log. Do not accept or implement plans that contradict the design log without explicit user approval to change the design.
 
 ### Before Making Changes
 
-1. **Check design logs** in `./design-log/` for existing designs and implementation notes
-2. **Read `design-log/readme.md`** to find relevant design logs by topic
-3. **For new features**: Create design log first, get approval, then implement
-4. **Read related design logs** to understand context and constraints
+1. **Check design logs first** — Before searching the codebase or guessing at how things work, read `./design-log/readme.md` (the index), then the related design logs. They explain the architecture, patterns, rationale, and constraints. Use them as your starting point for understanding any area, not blind code searching.
+2. **For new features**: Create design log first, get approval, then implement
+3. **Prioritize prevention over features** — For any new task, bug, or feature, evaluate solutions in this order:
+   - **Validation first** — Can the problem be caught at build/validation time (a plugin `setup.ts` validation handler, `jay-stack validate` against contracts, a type check, a lint rule)? Add a check that detects the issue and reports it with a clear message. Most bugs become non-issues if they're caught early.
+   - **Documentation second** — Can the problem be prevented by better guidance? Update or create a guide (`agent-kit/plugin/` guides, package agent-kit docs, contract descriptions) so AI agents and humans avoid the pattern that causes the issue.
+   - **New code last** — Only add new mechanisms (contracts, actions, services, plugin APIs) when validation and documentation cannot solve the problem. New surface has the highest maintenance cost.
+4. **Name the shared cause before the second workaround** — if a change works around the same obstacle as a recent related DL, say so in Prior Art; two workarounds for one obstacle means redesign the obstacle.
+5. **Serial-supersession tripwire** — if a DL supersedes or reverses (Creating #17) part of its own predecessor twice in a short span, stop and write a root-cause retrospective DL before the next increment.
 
 ### When Creating Design Logs
 
-1. **Structure**: Background → Problem → Questions and Answers → Design → Implementation Plan → Examples → Trade-offs
-2. **Be specific**: Include file paths, type signatures, validation rules
-3. **Show examples**: Use ✅/❌ for good/bad patterns, include realistic code
-4. **Explain why**: Don't just describe what, explain rationale and trade-offs
-5. **Ask Questions (in the file)**: For anything that is not clear, or missing information
-6. **When answering questions**: Keep the questions, just add answers
-7. **Be brief**: Write short explanations and only what is most relevant
-8. **Draw Diagrams**: Use mermaid inline diagrams when it makes sense
-9. **Define verification criteria**: How do we know the implementation solves the original problem
-10. **Tag claims**: mark checkable claims ✅ verified (with file:line / command / test), ⚠️ assumed, or ♻️ inherited (cite source DL §). Inherited claims count as assumed until re-verified in current code. Code and proto comments are claims, not evidence.
-11. **Reversals**: when a DL reverses an earlier decision, append `↩️ Reversed by DL#N: <reason>` to the original DL and its index line. For high-stakes decisions, rejected alternatives may state "Revisit if: <observation>".
-12. **Same-obstacle tripwire (suggested)**: on the second workaround for one obstacle, name the shared cause in Prior Art before adding a third.
+1. **Structure**: Decisions for the Implementer (TL;DR) → Background → Problem → Prior Art / Adjacent Mechanisms → Questions and Answers → Design → Verification Criteria → Scope Pre-mortem → Implementation Plan → Examples → Trade-offs
+2. **Lead with a "Decisions for the Implementer" TL;DR**: at the very top, list the settled decisions and the non-obvious constraints (the things a dev would otherwise reconstruct by reading the whole Q&A thread). Thoroughness lives below; navigability lives on top.
+3. **Prior Art / Adjacent Mechanisms section**: before designing, enumerate the existing mechanisms in the same area (related Wix packages, Jay Framework primitives, services/contexts, and related design logs — here and in the Jay Framework repo) and state whether each solves or constrains the problem. This is the author's job up front — do not rely on review to surface what already exists.
+4. **Minimize new surface (null hypothesis first)**: for every proposed new mechanism (contract tag, action, service, plugin API, config key), first state why an _existing_ primitive does not already suffice. Prefer subtraction. The simpler model is often also the more correct one — reach for new surface only after the null hypothesis fails.
+5. **Trace it through the real code**: for any design touching runtime behavior or a data/update path (slow/fast/interactive rendering, Wix SDK calls, auth/session, deploy), walk one concrete change through the actual functions with file:line citations _before_ declaring the design sound. Do not reason about runtime behavior abstractly — update gates, reference checks, and lifecycle order are where designs break. Tag each step's claims per #16.
+6. **Be specific**: Include file paths, type signatures, validation rules
+7. **Show examples**: Use ✅/❌ for good/bad patterns, include realistic code
+8. **Explain why**: Don't just describe what, explain rationale and trade-offs
+9. **Ask Questions (in the file)**: For anything that is not clear, or missing information
+10. **When answering questions**: Keep the questions, just add answers
+11. **Be brief**: Write short explanations and only what is most relevant
+12. **Draw Diagrams**: Use mermaid inline diagrams when it makes sense
+13. **Define verification criteria**: How do we know the implementation solves the original problem
+14. **Scope pre-mortem**: before the Implementation Plan, list what this will _not_ handle and decide each gap (defer / own DL / package `BACKLOG.md`). A multi-subsystem design is a program — decompose it; a long tail of follow-ups patching foreseeable gaps means the surface was under-specified.
+15. **Boundary / multi-target changes need fixtures + a live example up front**: changes that cross a boundary (client/server bundles, slow/fast/interactive phases, plugin ↔ example app, our code ↔ Wix APIs, build ↔ BaaS deploy) often fail _silently_ — invisible to types and validation — so plan cross-boundary fixtures and a running example (`examples/*` with `npm run dev`, or a deployed check) from the start, not a late phase.
+16. **Tag claims**: mark every checkable claim, above all the load-bearing ones (a file:line, "no new runtime", "primitive X suffices", a Wix API or platform behavior), ✅ verified (with the file:line read / command / test run), ⚠️ assumed, or ♻️ inherited (cite source DL §). Inherited claims count as assumed until re-verified in current code. Code comments and Wix API docs/protos are claims, not evidence. Unverified claims are what review attacks first.
+17. **Reversals**: when a DL reverses a decision of an earlier DL, append `↩️ Reversed by DL#N: <reason>` to the original DL and its index line. (A reversal overturns one decision; `[Superseded by #N]` means the whole DL was replaced.) For high-stakes decisions, rejected alternatives may state "Revisit if: <observation>".
 
 ### When Implementing
 
 1. **Follow the implementation plan** phases from the design log
-2. **Write tests first** or update existing tests to match new behavior
-3. **Do not update design log** initial section once implementation started
-4. **Append design log** with "Implementation Results" section as you go
-5. **Document deviations**: Explain why implementation differs from design
-6. **Run tests**: Include test results (X/Y passing) in implementation notes
-7. **After Implementation**: Add a summary of deviations from original design
-8. **Resolve assumptions first**: before each phase, verify its ⚠️/♻️ claims against the code or by running them.
-9. **Claims falsified**: list in Implementation Results every claim (this DL or earlier) found wrong, and how. Write "none" if none.
-10. **Corrections travel**: on finding a wrong claim in any DL: append a ⚠️ Correction block (never edit in place), add a ⚠️ pointer in every DL that depends on it (grep design-log/), name the correction in the index line, and fix code/comments repeating it.
+2. **Never rewrite the initial design sections** once implementation started — append-only from here.
+3. **Resolve assumptions first**: before each phase, verify its ⚠️/♻️ claims against the code or by running them.
+4. **Then write tests** or update existing tests to match new behavior, before the implementation (see Testing Standards below).
+5. **Implementation Results**: append results, findings, bugs, and deviations (with why the implementation differs from the design) as you go; after implementation, end with a summary of deviations.
+6. **Run tests**: Include test results (X/Y passing) in Implementation Results
+7. **Claims falsified**: list in Implementation Results every claim (this DL or earlier) found wrong, and how. Write "none" if none.
+8. **Corrections travel**: on finding a wrong claim in any DL: append a ⚠️ Correction block (never edit in place), add a ⚠️ pointer in every DL that depends on it (grep design-log/), append `⚠️ Corrected by DL#N` to its index line, and fix code/comments repeating it.
+9. **A new mini-design gets its own DL**: don't embed speculative design (own options/status) in an Implementation Results appendix — split and link it.
+
+### When Answering Questions
+
+1. **Reference design logs** by number when relevant (e.g., "See DL#42"); prefix Jay Framework repo logs to disambiguate (e.g., "Jay DL#257")
+2. **Use codebase terminology**: the project's own names for its types, modules, and concepts (contracts, actions, plugins, slow/fast/interactive phases, `WixClientService`, …)
+3. **Show type signatures** and interfaces when they clarify the answer
 
 ### On User Feedback
 
@@ -364,23 +378,15 @@ This project follows a rigorous design log methodology for all significant featu
 
 ### Design Log Index
 
-- Maintain `./design-log/readme.md` with a table of design logs by number, title, and status
-- Before reading: Check readme.md first to find relevant design logs
-- After creating/updating: Add new entries to the table
-
-### Existing Design Logs
-
-The `./design-log/` directory contains documentation for:
-
-- 01: Wix Packages Structure
-- 02: Product Card Quick Options
-- 03: Category Pages
-- 04: Price Filter Enhancements
-- 05: Wix Data Plugin
-- 06: Wix Stores V1 Package
-- 07: Wix Cart Shared Package
-- 08: Wix Data List Slow/Fast Rendering
-- 09: Wix Data List Field Mapping
+1. **Maintain `./design-log/readme.md`**: the index — one table row per design log (`#`, linked title, status). Files are named `NN - title.md`; take the next free number.
+2. **After creating/updating**: Add or update the DL's row in the table.
+3. **One line per entry, the status cell led by a status tag**: **[Design]** / **[Implemented]** / **[Parked]** / **[Rejected]** / **[Retrospective]** / **[Promoted]** / **[Superseded by #N]**. A partially implemented DL may qualify the tag with its phases (**[Implemented: A1–A3]**). After the tag, append any `↩️ Reversed by DL#N` (Creating #17) or `⚠️ Corrected by DL#N` (Implementing #8) markers, then an optional short note (e.g. live QA date). Keep descriptions to one short line — detail lives in the DL.
+4. **Table format**:
+   ```markdown
+   | #   | Title                        | Status                  |
+   | --- | ---------------------------- | ----------------------- |
+   | NN  | [Title](./NN%20-%20title.md) | **[Status]** brief note |
+   ```
 
 ## Testing Standards
 
