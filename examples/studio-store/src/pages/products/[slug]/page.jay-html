@@ -15,7 +15,6 @@
     </script>
     <title>{productPage.productName} - Studio Store</title>
     <meta name="description" content="View details and purchase {productPage.productName} from Studio Store." />
-    <link rel="canonical" href="https://studio-store.example.com/products/{productPage.slug}" />
     <link rel="stylesheet" href="../../../styles/brutalist-theme.css" />
     <style>
       /* =====================================================

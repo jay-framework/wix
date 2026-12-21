@@ -16,7 +16,6 @@
   <title>{productPage.productName} - Atelier</title>
   <meta name="description"
     content="Shop {productPage.productName} from Atelier. Quality craftsmanship, curated with intention.">
-  <link rel="canonical" href="https://store-light.example.com/products/{slug}">
   <link rel="stylesheet" href="../../../styles/atelier-theme.css">
   <style>
     /* ===================================================== ATELIER PRODUCT PAGE - VERTICAL STACKED LAYOUT Full-width gallery on top, details below Sticky action bar at bottom ===================================================== */

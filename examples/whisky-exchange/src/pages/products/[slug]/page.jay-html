@@ -7,7 +7,6 @@
   <script type="application/jay-data">data:</script>
   <title>{p.productName} - The Whisky Exchange</title>
   <meta name="description" content="{p.productName} - Browse and buy from The Whisky Exchange." />
-  <link rel="canonical" href="https://whisky-exchange.example.com/products/{p.slug}" />
   <link rel="stylesheet" href="../../../styles/theme.css" />
   <style>
     .product-options-heading {
