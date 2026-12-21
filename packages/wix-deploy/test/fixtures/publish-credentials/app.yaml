@@ -1,0 +1,7 @@
+appStrategy:
+  appId: app-1
+  appSecret: secret-1
+  siteId: site-1
+  instanceId: instance-1
+oauthStrategy:
+  clientId: app-1

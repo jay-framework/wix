@@ -33,6 +33,8 @@ In the Wix dashboard (API Keys section), create an API key with permissions for:
 
 Add the API key to `config/.wix.yaml`. Running `jay-stack-cli setup` will fill in `clientId` and `siteId` from `wix.config.json` automatically — you only need to add the API key.
 
+Publishing needs `apiKeyStrategy` or `appStrategy`: `build-entry` and `deploy` stop before bundling on a `userTokenStrategy` (a Wix user token, local development only) or a visitor-only config.
+
 ```yaml
 apiKeyStrategy:
   apiKey: <your-api-key>

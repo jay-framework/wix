@@ -2,7 +2,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadConfig } from '../lib/config-loader';
+
+vi.mock('node:child_process', () => ({ execSync: vi.fn() }));
+
+import { execSync } from 'node:child_process';
+import { loadConfig, resolveCliToken } from '../lib/config-loader';
 
 function withConfig(yaml: string) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wix-config-'));
@@ -66,7 +70,9 @@ describe('loadConfig', () => {
     it('rejects a user token strategy with no token, and next to another server strategy', () => {
         vi.stubEnv('WIX_TOKEN', '');
         withConfig('oauthStrategy:\n  clientId: c1\nuserTokenStrategy: {}\n');
-        expect(() => loadConfig()).toThrow('userTokenStrategy.token');
+        expect(() => loadConfig()).toThrow(
+            '"userTokenStrategy.token (or the WIX_TOKEN env, or userTokenStrategy.siteId to use the Wix CLI login)" must be a non-empty string',
+        );
 
         withConfig(
             'oauthStrategy:\n  clientId: c1\nuserTokenStrategy:\n  token: t1\napiKeyStrategy:\n  apiKey: k\n  siteId: s\n',
@@ -78,5 +84,48 @@ describe('loadConfig', () => {
         vi.stubEnv('WIX_TOKEN', 'env-token');
         withConfig('oauthStrategy:\n  clientId: c1\n');
         expect(loadConfig().auth).toEqual({ kind: 'visitor' });
+    });
+
+    it('leaves the token of a userTokenStrategy with only a siteId to the Wix CLI, without running it (DL #72)', () => {
+        vi.stubEnv('WIX_TOKEN', '');
+        withConfig('oauthStrategy:\n  clientId: c1\nuserTokenStrategy:\n  siteId: s1\n');
+        expect(loadConfig().auth).toEqual({ kind: 'userToken', userToken: { siteId: 's1' } });
+        expect(execSync).not.toHaveBeenCalled();
+    });
+});
+
+describe('resolveCliToken (DL #72)', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.unstubAllEnvs();
+        vi.mocked(execSync).mockReset();
+    });
+
+    it('fills a missing user token from the Wix CLI login for the site', async () => {
+        vi.stubEnv('WIX_TOKEN', '');
+        vi.mocked(execSync).mockReturnValue('cli-token\n' as any);
+        withConfig('oauthStrategy:\n  clientId: c1\nuserTokenStrategy:\n  siteId: s1\n');
+
+        expect(await resolveCliToken(loadConfig(), '/project')).toEqual({
+            auth: { kind: 'userToken', userToken: { token: 'cli-token', siteId: 's1' } },
+            oauth: { clientId: 'c1' },
+        });
+        expect(vi.mocked(execSync).mock.calls[0][0]).toBe(
+            'npx --yes @wix/cli@latest token --site s1',
+        );
+    });
+
+    it.each([
+        ['a token in the file', 'userTokenStrategy:\n  token: t1\n  siteId: s1\n', ''],
+        ['the WIX_TOKEN env', 'userTokenStrategy:\n  siteId: s1\n', 'env-token'],
+        ['an API key', 'apiKeyStrategy:\n  apiKey: k\n  siteId: s1\n', ''],
+        ['a visitor-only config', '', ''],
+    ])('never runs the Wix CLI with %s', async (_case, serverYaml, wixToken) => {
+        vi.stubEnv('WIX_TOKEN', wixToken);
+        withConfig(`oauthStrategy:\n  clientId: c1\n${serverYaml}`);
+        const config = loadConfig();
+
+        expect(await resolveCliToken(config, '/project')).toBe(config);
+        expect(execSync).not.toHaveBeenCalled();
     });
 });

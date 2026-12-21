@@ -11,6 +11,7 @@ import { makeCliCommand, CONSOLE_CONTEXT } from '@jay-framework/fullstack-compon
 import type { ConsoleContext } from '@jay-framework/fullstack-component';
 import { DEFAULT_COLLECTION_ID, DEFAULT_CACHE_DIR, getDeployVersion } from '../constants.js';
 import type { BuildMetadata } from '../constants.js';
+import { publishCredentialsError } from '../publish-credentials.js';
 
 interface BuildEntryInput {
     collectionId?: string;
@@ -541,6 +542,15 @@ export const buildEntry = makeCliCommand('build-entry')
         ctx.log(`Build dir: ${buildDir}`);
         ctx.log(`Output: ${outFile}`);
 
+        // Before any bundling: the published server needs an app or API-key credential (DL #72 D8)
+        const credentialsError = publishCredentialsError(
+            path.join(ctx.projectRoot, 'config', '.wix.yaml'),
+        );
+        if (credentialsError) {
+            ctx.error(credentialsError);
+            return { success: false };
+        }
+
         const manifestPath = path.join(buildDir, 'route-manifest.json');
         if (!fs.existsSync(manifestPath)) {
             ctx.error(`route-manifest.json not found at ${manifestPath}`);
@@ -748,12 +758,6 @@ export const buildEntry = makeCliCommand('build-entry')
         copyPluginConfigsToDist(ctx.projectRoot, distConfigDir, fs, path, (message) =>
             ctx.log(message),
         );
-        const wixConfigSrc = path.join(ctx.projectRoot, 'config', '.wix.yaml');
-        if (!fs.existsSync(wixConfigSrc)) {
-            ctx.warn(
-                `config/.wix.yaml not found — wix-server-client init will fail on BaaS unless WIX_API_KEY env vars are set`,
-            );
-        }
 
         const serveFile = path.join(ctx.projectRoot, 'serve.mjs');
         fs.writeFileSync(serveFile, generateServeSource(ctx.build.frontend, buildDir));

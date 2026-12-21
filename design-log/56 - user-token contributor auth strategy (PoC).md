@@ -98,6 +98,7 @@ The config was `userTokenStrategy: { siteId }`, with the token only in `WIX_TOKE
 
 - **Permissions below owner:** the token belonged to the site owner. The PoC shows a Wix-user identity is _accepted_. It does not show how a contributor with a narrower role fares; expect permission errors (403), not identity rejections. That needs a test with a real contributor token from jay-ci's oauth2-ng mint.
 - **Expiry:** the CLI token has a short TTL, and nothing refreshes it (out of scope). A long-running pod will see `verifyServerAuth` and calls fail once it expires.
+  ⚠️ See DL #72: with no `token` and no `WIX_TOKEN`, the token now comes from the Wix CLI login once per process (CLI site tokens last 240 min, measured); there is still no refresh — restart. `userTokenStrategy` is refused for publishing (wix-deploy `build-entry`).
 - **Writes:** only reads were probed, apart from wix-deploy's existing-collection check. Cart and checkout writes run in the browser, not with this identity.
 
 > Numbered **#56** in this repo: the request arrived as "55", but #55 was already taken on `main` (wix validation parity for wix-forms).

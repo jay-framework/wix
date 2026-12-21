@@ -1,5 +1,5 @@
 import { makeJayInit } from '@jay-framework/fullstack-component';
-import { loadConfig } from './config-loader.js';
+import { loadConfig, resolveCliToken } from './config-loader.js';
 import { provideWixClientService } from './wix-client-service';
 import { provideWixClientContext } from './wix-client-context';
 
@@ -11,7 +11,14 @@ export const init = makeJayInit()
     .withServer(async () => {
         console.log('[wix-server-client] Initializing Wix client configuration...');
 
-        const config = loadConfig();
+        const loaded = loadConfig();
+        // No token in the file or WIX_TOKEN: the developer's Wix CLI login, once per run (DL #72)
+        const config = await resolveCliToken(loaded, process.cwd());
+        if (config !== loaded && config.auth.kind === 'userToken') {
+            console.log(
+                `[wix-server-client] Using the Wix CLI login for site ${config.auth.userToken.siteId} (restart the dev server if Wix calls start failing with 401)`,
+            );
+        }
         provideWixClientService(config);
 
         return {
