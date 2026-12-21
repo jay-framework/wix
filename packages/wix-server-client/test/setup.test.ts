@@ -18,7 +18,9 @@ function projectWithConfig(yamlText: string) {
 
 describe('setupWixServerClient', () => {
     afterEach(() => {
-        vi.clearAllMocks();
+        vi.resetAllMocks();
+        vi.unstubAllEnvs();
+        vi.unstubAllGlobals();
     });
 
     /**
@@ -70,5 +72,48 @@ describe('setupWixServerClient', () => {
 
         expect(result).toMatchObject({ status: 'configured' });
         expect(result.message).toContain('Wix client connected');
+    });
+
+    describe('userTokenStrategy with only a siteId (DL #72)', () => {
+        const SITE_ID = '1b2c3d4e-0000-4000-8000-000000000001';
+        const yamlText = `oauthStrategy:\n  clientId: c1\nuserTokenStrategy:\n  siteId: "${SITE_ID}"\n`;
+
+        it('should connect with the Wix CLI login and verify the token', async () => {
+            vi.stubEnv('WIX_TOKEN', '');
+            vi.mocked(execSync).mockReturnValue('cli-token\n' as any);
+            const fetchMock = vi.fn(async (_url: string, _init: RequestInit) =>
+                Response.json({ active: true, subjectType: 'USER' }),
+            );
+            vi.stubGlobal('fetch', fetchMock);
+
+            const result = await setupWixServerClient(projectWithConfig(yamlText));
+
+            expect(result).toEqual({
+                status: 'configured',
+                message: 'Wix client connected (Wix user token (from the Wix CLI))',
+            });
+            expect(JSON.parse(String(fetchMock.mock.calls[0][1].body))).toEqual({
+                token: 'cli-token',
+            });
+        });
+
+        it('should name the Wix CLI login as the fix when logged out', async () => {
+            vi.stubEnv('WIX_TOKEN', '');
+            vi.mocked(execSync).mockImplementation(() => {
+                throw Object.assign(new Error('Command failed'), {
+                    status: 1,
+                    stdout: '',
+                    stderr: '✖ You are not authenticated, log in by running `wix login`.\n',
+                });
+            });
+            const ctx = projectWithConfig(yamlText);
+
+            const result = await setupWixServerClient(ctx);
+
+            expect(result).toEqual({
+                status: 'error',
+                message: `${path.join(ctx.configDir, '.wix.yaml')}: not logged in to the Wix CLI — run: npx @wix/cli@latest login`,
+            });
+        });
     });
 });
