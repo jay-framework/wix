@@ -1,0 +1,167 @@
+{
+  "requests": [
+    {
+      "method": "POST",
+      "url": "https://manage.wix.com/_api/wix-code-app-deployments/v1/app-projects/test-app/app-deployments",
+      "headers": {
+        "Authorization": "cli-token",
+        "Content-Type": "application/json",
+        "X-XSRF-TOKEN": "nocheck",
+        "Cookie": "XSRF-TOKEN=nocheck"
+      },
+      "body": {
+        "appDeployment": {
+          "appProjectId": "test-app",
+          "staticFilesMetadata": [
+            {
+              "path": "/.well-known/api-catalog",
+              "hash": "ebafa6cb6951492e938d1b0dac869337",
+              "contentType": "application/linkset+json; profile=\"https://www.rfc-editor.org/info/rfc9727\"",
+              "size": 18
+            },
+            {
+              "path": "/shared/a-1x2y.js",
+              "hash": "77d5c9d3425fc465206b7c65e075bdf0",
+              "contentType": "application/javascript",
+              "size": 18
+            },
+            {
+              "path": "/shared/site.css",
+              "hash": "278c01edbf283478390605df69f96146",
+              "contentType": "text/css",
+              "size": 22
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "url": "https://upload.test/a?signature=1",
+      "headers": {
+        "Content-Type": "application/javascript"
+      },
+      "body": "console.log('a');\n"
+    },
+    {
+      "method": "PUT",
+      "url": "https://upload.test/css?signature=2",
+      "headers": {
+        "Content-Type": "text/css"
+      },
+      "body": "body {\n  margin: 0;\n}\n"
+    },
+    {
+      "method": "PUT",
+      "url": "https://upload.test/catalog?signature=4",
+      "headers": {
+        "Content-Type": "application/linkset+json; profile=\"https://www.rfc-editor.org/info/rfc9727\""
+      },
+      "body": "{ \"linkset\": [] }\n"
+    },
+    {
+      "method": "POST",
+      "url": "https://manage.wix.com/_api/wix-code-app-deployments/v1/app-projects/test-app/app-deployments/deployment-1/complete",
+      "headers": {
+        "Authorization": "cli-token",
+        "Content-Type": "application/json",
+        "X-XSRF-TOKEN": "nocheck",
+        "Cookie": "XSRF-TOKEN=nocheck"
+      },
+      "body": {
+        "appDeployment": {
+          "id": "deployment-1",
+          "appProjectId": "test-app",
+          "revision": "1",
+          "deploymentBaseUrl": "https://deployment-1.test",
+          "cloudProviderOverride": "KUBERNETES",
+          "files": [
+            {
+              "path": "entry.mjs",
+              "content": "ZXhwb3J0IGRlZmF1bHQgeyBmZXRjaDogKCkgPT4gbmV3IFJlc3BvbnNlKCdvaycpIH07Cg=="
+            },
+            {
+              "path": "plugin-config/.plugin.yaml",
+              "content": "cGx1Z2luT3B0aW9uOiB0ZXN0Cg=="
+            },
+            {
+              "path": "route-manifest.json",
+              "content": "eyAicm91dGVzIjogW10gfQo="
+            }
+          ]
+        },
+        "staticsCompletionToken": "upload-token"
+      }
+    },
+    {
+      "method": "GET",
+      "url": "https://manage.wix.com/_api/app-versions/v1/app-versions/get-latest-production?appId=test-app",
+      "headers": {
+        "Authorization": "cli-token",
+        "Content-Type": "application/json",
+        "X-XSRF-TOKEN": "nocheck",
+        "Cookie": "XSRF-TOKEN=nocheck"
+      },
+      "body": "undefined"
+    },
+    {
+      "method": "POST",
+      "url": "https://manage.wix.com/_api/components-overrides/v1/components-override",
+      "headers": {
+        "Authorization": "cli-token",
+        "Content-Type": "application/json",
+        "X-XSRF-TOKEN": "nocheck",
+        "Cookie": "XSRF-TOKEN=nocheck"
+      },
+      "body": {
+        "componentsOverride": {
+          "appId": "test-app",
+          "appVersion": 7,
+          "externalId": "test-app",
+          "id": "<override-id>",
+          "modifiedComponents": [
+            {
+              "componentId": "ed5f3d0e-7b79-4717-9c00-c4cd7bbbe906",
+              "type": "BACKEND_WORKER",
+              "data": {
+                "backendWorker": {
+                  "deploymentId": "deployment-1",
+                  "deploymentUrl": "https://deployment-1.test"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "https://manage.wix.com/apps-release-manager-service-web/apps/release/test-app/<override-id>",
+      "headers": {
+        "Authorization": "cli-token",
+        "Content-Type": "application/json",
+        "X-XSRF-TOKEN": "nocheck",
+        "Cookie": "XSRF-TOKEN=nocheck"
+      },
+      "body": {
+        "appId": "test-app",
+        "componentOverrideId": "<override-id>",
+        "createMinorVersion": true
+      }
+    }
+  ],
+  "output": [
+    "log: 3 client + 3 server files (0.0 MB)",
+    "log: Creating deployment...",
+    "log: Uploaded 3 CDN files",
+    "log: Uploading server files...",
+    "log: Deployment uploaded. Base URL: https://deployment-1.test",
+    "log: Registering + releasing...",
+    "log: Released → https://released.test"
+  ],
+  "result": {
+    "success": true,
+    "deploymentId": "deployment-1",
+    "baseUrl": "https://released.test"
+  }
+}

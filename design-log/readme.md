@@ -80,6 +80,7 @@ Deferred follow-ups for wix-forms: `packages/wix-forms/BACKLOG.md`.
 | 70  | [CDN Content Types for Well-Known Files](./70%20-%20cdn%20content%20types%20for%20well-known%20files.md) (wix-deploy deploy-baas, mirrors Jay DL #256/#217)                                | **[Implemented]** pending redeploy check                                                                 |
 | 71  | [Reserved Space for Bound wix-media Images (CLS)](./71%20-%20reserved%20space%20for%20bound%20wix-media%20images.md)                                                                       | **[Implemented]** approved (product, 2026-11-23)                                                         |
 | 72  | [userTokenStrategy: Token from the Wix CLI](./72%20-%20userTokenStrategy%20token%20from%20the%20Wix%20CLI.md) (wix-server-client; publishing needs app or API key)                         | **[Implemented]** live-checked 2026-12-21                                                                |
+| 75  | [wix-deploy: Export the Deploy Building Blocks](./75%20-%20wix-deploy%20exports%20the%20deploy%20building%20blocks.md) (`./tools`, for deploys without a Wix CLI login)                    | **[Implemented]** live deploy 2026-12-27                                                                 |
 
 ## Packages Covered
 

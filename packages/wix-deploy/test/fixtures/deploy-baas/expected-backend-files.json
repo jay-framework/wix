@@ -1,0 +1,14 @@
+[
+  {
+    "path": "entry.mjs",
+    "content": "ZXhwb3J0IGRlZmF1bHQgeyBmZXRjaDogKCkgPT4gbmV3IFJlc3BvbnNlKCdvaycpIH07Cg=="
+  },
+  {
+    "path": "plugin-config/.plugin.yaml",
+    "content": "cGx1Z2luT3B0aW9uOiB0ZXN0Cg=="
+  },
+  {
+    "path": "route-manifest.json",
+    "content": "eyAicm91dGVzIjogW10gfQo="
+  }
+]
