@@ -257,6 +257,24 @@ To redeploy code changes: `npm run build:production && npm run deploy`.
 
 ---
 
+### Deploy fails with "Static file upload failed"
+
+**Symptom:**
+
+```
+[deploy]   baas |   /shared/app.js failed (500), retrying (1/2)
+[deploy]   baas |   /shared/app.js failed (500), retrying (2/2)
+  FAILED /shared/app.js: 500
+Static file upload failed: /shared/app.js (500). Nothing was released.
+[deploy] BaaS deployment failed
+```
+
+**Cause:** A frontend file could not be uploaded to the CDN after 3 tries. The deploy stops there, so the live site keeps its previous version instead of losing a file.
+
+**Fix:** Run `npm run deploy` again.
+
+---
+
 ### Live site returns 500 after successful deploy
 
 #### 1. Regenerate `entry.mjs` after adding local modules

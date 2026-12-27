@@ -13,7 +13,7 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { collectFiles } from '../lib/commands/deploy-baas.js';
+import { collectFiles } from '../lib/static-files.js';
 
 const FIXTURES = new URL('./fixtures/cdn-content-types/', import.meta.url);
 
