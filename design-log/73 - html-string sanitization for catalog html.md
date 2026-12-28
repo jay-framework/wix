@@ -5,6 +5,8 @@
 
 ## Decisions for the Implementer (TL;DR)
 
+> ↩️ **Current behaviour is set by the 2026-12-13 follow-ups at the end of this log** (only executable content is removed; `style`, tables, relative URLs, `id`/`aria-*`/`role` are kept). The TL;DR, Q&A and Design table below describe the original 2026-11-23 design where they say otherwise.
+
 1. Product `description` / info-section `plainDescription` stay `html-string` (merchants author rich text), but **wix-stores and wix-stores-v1 sanitize them in `renderSlowlyChanging`, server-side, before they enter ViewState** — so SSR, slow pre-render and client agree.
 2. **Sanitizer = `sanitize-html`** (maintained, server-side, no DOM needed, allowlist config). Not hand-rolled: allowlist parsing edge cases (entities in schemes, malformed tags) are exactly what a library has already been attacked on.
 3. One function `sanitizeCatalogHtml(html)` in **`@jay-framework/wix-utils`** (`lib/sanitize-catalog-html.ts`) — both packages already depend on wix-utils (`wix-stores/package.json:62`, `wix-stores-v1/package.json:58`). No new package.
@@ -215,3 +217,13 @@ The review found three gaps against the settled goal (remove only what can run c
 - **CSS escape bypass:** `u\72l(javascript:a)` passed because the backslash was deleted. The style check now decodes CSS escapes per CSS Syntax (`\` + 1-6 hex digits + optional whitespace, or `\` + any character), removes comments, then drops the style on `expression(` or a `url(` whose target has a non-http(s) scheme.
 
 **Results:** 10 new tests failed first (red), then passed. wix-utils 48/48, wix-stores 44/44, wix-stores-v1 40/40, type check clean, all 6 examples validate. Guide `product-description.md` updated in all 7 copies (byte-identical).
+
+## Follow-up (2026-12-28): main merged, accepted trade-offs recorded
+
+Merged `origin/main` (no conflicts beyond the index row). Tests now: wix-utils 48/48, wix-stores 43/43 (main removed one unrelated test), wix-stores-v1 40/40; tsc and build clean. Claims falsified: none.
+
+Accepted trade-offs of keeping non-executable markup (product decision 2026-12-13), recorded at the close-out review:
+- `id` / `name` are kept, so catalog HTML can clobber DOM globals (`id="body"`) or collide with page CSS/JS ids and classes. Not script execution.
+- `style` is kept, so a description can draw a `position:fixed` overlay (UI redress). Legacy `behavior:` / `-moz-binding` are dead in current browsers.
+- Relative URLs include `//host` and `/\host`, which browsers treat as another origin: an open-redirect-style link surface, not a script risk.
+- `htmlToPlainText` output is decoded text; it relies on jay escaping head-tag attribute values (checked at the 2026-12-12 review: jay `escapeAttr`).
