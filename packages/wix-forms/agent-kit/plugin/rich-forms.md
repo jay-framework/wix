@@ -418,8 +418,8 @@ mechanical mistakes marked ⚠️.
   `disabled="{k.isSubmitting}"` is optional and a trade-off: it drops the button out of tab order
   mid-submit (focus is lost).
 - ⚠️ **`autocomplete` from the field kind** (`wix-forms/field-autocomplete`). The contract's
-  `meta: { kind, target }` names the one right token; a missing token warns, a wrong one is an
-  **error** (the browser would fill the wrong data):
+  `meta: { kind, target }` names the one right token; a missing or wrong token is a
+  **warning** (a wrong token means the browser would fill the wrong data):
 
   | Field (`meta.kind` / Wix target / address part) | `autocomplete` |
   |---|---|

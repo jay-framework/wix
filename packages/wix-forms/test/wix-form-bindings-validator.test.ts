@@ -656,10 +656,10 @@ describe('validateWixFormBindings — DL #76 field autocomplete, aria-invalid an
             expect(await findingsFor(name)).toEqual([]);
         });
 
-        it('should error on a valid but wrong token (test 4)', async () => {
+        it('should warn (not error) on a valid but wrong token (test 4)', async () => {
             expect(await findingsFor('email-wrong-token.jay-html.fragment')).toEqual([
                 {
-                    severity: 'error',
+                    severity: 'warning',
                     attribute: 'autocomplete',
                     message:
                         '[wix-forms/field-autocomplete] ref="contact.email.input" (Wix email field "email") has autocomplete="name"; the browser will fill a name into it.',
@@ -725,14 +725,14 @@ describe('validateWixFormBindings — DL #76 field autocomplete, aria-invalid an
             ).toEqual(['Add autocomplete="given-name"']);
         });
 
-        it('should error on address-line1 on an address streetName (test 7)', async () => {
+        it('should warn (not error) on address-line1 on an address streetName (test 7)', async () => {
             expect(
                 await findingsFor('address-street-wrong-token.jay-html.fragment', {
                     tags: [ADDRESS_TAG, { tag: 'submitButton', type: [] }],
                 }),
             ).toEqual([
                 {
-                    severity: 'error',
+                    severity: 'warning',
                     attribute: 'autocomplete',
                     message:
                         '[wix-forms/field-autocomplete] ref="contact.address.streetName.input" (address part "streetName") has autocomplete="address-line1"; the browser will fill a street address line into it.',

@@ -11,7 +11,7 @@ Builds on **DL #41** Addendum A (accessible form pattern, bindings-validator a11
 
    | Rule id                             | Severity                                    | What only wix-forms knows                                                                                               |
    | ----------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-   | `wix-forms/field-autocomplete`      | warning (missing) / **error** (wrong token) | the field's kind and Wix target (`email`, `tel`, `url`, `first_name`, `last_name`, address parts) → the one right token |
+   | `wix-forms/field-autocomplete`      | warning (missing) / ~~**error**~~ ↩️ warning (2026-12-28 decision) (wrong token) | the field's kind and Wix target (`email`, `tel`, `url`, `first_name`, `last_name`, address parts) → the one right token |
    | `wix-forms/field-invalid-unbound`   | warning                                     | `aria-invalid` must be bound to _this field's_ `invalid` variant                                                        |
    | `wix-forms/field-error-undescribed` | warning                                     | which element shows `{k.f.error}`, so the input's `aria-describedby` must list its id                                   |
 
@@ -78,7 +78,7 @@ The overlap table below assumes those rules ship as designed. **Fallback if any 
 | `autocomplete` misspelled (`phone`)                                                                   | `autocomplete-invalid`                         | silent                                    |
 | `type="email"` input, no `autocomplete`                                                               | `autocomplete-missing`                         | silent (skip: generic rule sees the type) |
 | bound email input, no `type`, no `autocomplete`                                                       | silent (no signal)                             | `field-autocomplete` warning              |
-| valid but **wrong** token (`autocomplete="name"` on the email field, `address-line1` on `streetName`) | silent (grammar is fine)                       | `field-autocomplete` **error**            |
+| valid but **wrong** token (`autocomplete="name"` on the email field, `address-line1` on `streetName`) | silent (grammar is fine)                       | `field-autocomplete` ~~**error**~~ ↩️ warning (2026-12-28 decision)            |
 | `aria-describedby` id that does not exist                                                             | `describedby-missing-id`                       | silent                                    |
 | conditional (`if=`) error element not linked                                                          | `error-not-associated`                         | silent (skip conditional elements)        |
 | always-present `{k.f.error}` element not linked                                                       | silent                                         | `field-error-undescribed`                 |
@@ -95,7 +95,7 @@ The overlap table below assumes those rules ship as designed. **Fallback if any 
 
 ## Q&A
 
-- **Q1. Why error, not warning, for a wrong token?** The schema says the field is email; `autocomplete="name"` makes the browser fill a name into it. There is no valid reason, and the rule is suppressible.
+- **Q1. Why error, not warning, for a wrong token?** The schema says the field is email; `autocomplete="name"` makes the browser fill a name into it. There is no valid reason, and the rule is suppressible. ↩️ Reversed 2026-12-28: a wrong token is a warning (see the 2026-12-28 decision note).
 - **Q2. Why skip "missing" when `type=email|tel`?** The generic `autocomplete-missing` already reports it; one finding per mistake.
 - **Q3. Which kinds get a required token?**
 
@@ -146,7 +146,7 @@ Hidden fields (`hiddenFieldTag`) and form-level tags get no `meta`. Fixture `tes
 
 Each rule: skip when `ctx.validationOverrides?.['wix-forms']?.['allow-<rule-id>'] === true`; skip when the read attribute holds a `{binding}` (except `aria-invalid`, which must).
 
-- **`field-autocomplete`** — for `ref="<key>.<field>.input"` (and address `<key>.<address>.<part>.input|text`), look up the token (Q3). Missing → warning (unless `type=email|tel`); field-name token ≠ expected → error.
+- **`field-autocomplete`** — for `ref="<key>.<field>.input"` (and address `<key>.<address>.<part>.input|text`), look up the token (Q3). Missing → warning (unless `type=email|tel`); field-name token ≠ expected → ~~error~~ ↩️ warning (2026-12-28 decision).
 - **`field-invalid-unbound`** — for every bound `.input` / options `.toggle` of a visible field: `aria-invalid` must be exactly `{<key>.<field>.invalid}` (or `{$parent.…}` inside the options `forEach`).
 - **`field-error-undescribed`** — for each non-conditional element E whose subtree shows `{<key>.<field>.error}` or holds `errorRule` branches (`errorBindingsInSubtree`, Q6): E needs a static `id`, and the field's input (or chip `<fieldset>`) must list it in `aria-describedby`.
 
@@ -206,7 +206,7 @@ Spikes: (a) A page with a nested field tag carrying `meta`: confirm `meta` reach
 | 2   | email input, no `autocomplete`, no `type`                                                                                     | 1 warning `[wix-forms/field-autocomplete]` naming `ref="contact.email.input"` and `autocomplete="email"` **[red]**                                                                                                                         |
 | 3   | same with `type="email"`                                                                                                      | no wix-forms finding **[guard]**                                                                                                                                                                                                           |
 | 3b  | tel input, no `autocomplete`, `type="tel"`                                                                                    | no wix-forms finding **[guard]**                                                                                                                                                                                                           |
-| 4   | email input `autocomplete="name"`                                                                                             | 1 **error** **[red]**                                                                                                                                                                                                                      |
+| 4   | email input `autocomplete="name"`                                                                                             | 1 ~~**error**~~ ↩️ warning (2026-12-28 decision) **[red]**                                                                                                                                                                                                                      |
 | 5   | `autocomplete="shipping email"`                                                                                               | none **[guard]**                                                                                                                                                                                                                           |
 | 6   | `firstName` (target `first_name`) no token                                                                                    | warning suggesting `given-name` **[red]**                                                                                                                                                                                                  |
 | 7   | address `streetName` with `address-line1`                                                                                     | error **[red]**                                                                                                                                                                                                                            |
@@ -228,7 +228,7 @@ Spikes: (a) A page with a nested field tag carrying `meta`: confirm `meta` reach
 
 **Phase 2 — implement** contract `meta`, the three helpers, `plugin.yaml` description. `yarn build && yarn test` green.
 
-**Phase 3 — guides** (Design §4) + CHANGELOG `## Unreleased`: "regenerate form contracts; new warnings may appear; a wrong `autocomplete` token is now an **error**, which can fail existing `jay-stack validate` / CI runs (suppress with `allow-field-autocomplete`)". No version bump.
+**Phase 3 — guides** (Design §4) + CHANGELOG `## Unreleased`: "regenerate form contracts; new warnings may appear; a wrong `autocomplete` token is now an **error**, which can fail existing `jay-stack validate` / CI runs (suppress with `allow-field-autocomplete`)". No version bump. ↩️ Reversed 2026-12-28: no error and no CI-break text (see the decision note).
 
 **Phase 4 — verification and demos** (below). Update this log's status and the readme row.
 
@@ -295,7 +295,7 @@ No false-green demos: a run that does not show the expected speech or fill is a 
 
 - `lib/generators/contract-utils.ts` `fieldTag`: `meta: { kind: <inputType>, target: <raw Wix target> }` on every visible field. Hidden fields and the shared `addressFieldTag` (also used by wix-bookings) are unchanged; address parts are recognised by `isAddressContractTag`, as designed.
 - `lib/validators/field-a11y-rules.ts` (new): the three rules, called from `validateWixFormBindings`. `lib/validators/markup-queries.ts` (new) holds DOM queries moved out of `wix-form-bindings.ts`, so the two modules do not import each other.
-- `plugin.yaml` description, `CHANGELOG.md` `## Unreleased` → Breaking item 4 (regenerate contracts, a wrong token is now an error, suppression key). No version change.
+- `plugin.yaml` description, `CHANGELOG.md` `## Unreleased` → Breaking item 4 (regenerate contracts, a wrong token is now an error, suppression key). No version change. ↩️ 2026-12-28: the error/CI text was removed from the CHANGELOG (see the decision note).
 - Guides: `rich-forms.md` §3 "polite live region" sentence fixed (now: always-present, non-live element linked by `aria-describedby`, announced via `statusMessage`). §6: the one-line `autocomplete` bullet is replaced by the field-kind table, plus `aria-invalid`, error-linkage, hints-above-field and suppression bullets, and a pointer to the a11y plugin's `forms-and-autofill.md`. `user-visible-messages.md`: one paragraph on how error text is read.
 
 ### Reviewer notes folded in
@@ -359,3 +359,11 @@ Known follow-up: an input like `<input id="email">` with no `type` gets two auto
 ## Follow-up 2026-12-28: renumbered to 76
 
 Main took #72 (userTokenStrategy) and #75 while this log waited in review, and #73/#74 belong to other open PRs, so this log is now **#76**. Code comments, tests, the changelog and the index say "DL #76"; the test fixtures moved to `test/fixtures/dl76-field-a11y/`. The 2026-12-12 note above is kept as history.
+
+## Decision 2026-12-28: `field-autocomplete` is a warning in both cases
+
+Product decision at PR review: a **wrong** `autocomplete` token is a **warning**, like a missing one. It is never an error. This reverses Q1 and the TL;DR severity; the reversed lines above are marked ↩️.
+
+- **Why:** the wrong-token check already produced two false errors (`on`, and `username` on an email field; see the 2026-12-12 row). An error also breaks existing sites' `jay-stack validate` / CI on upgrade, and every other rule from this effort is a warning.
+- **Pre-mortem row "CI breaks on the new error":** no longer applies. All three rules are warnings, so upgrading cannot fail a validate run. The CHANGELOG keeps "regenerate contracts; new warnings may appear" and drops the CI-risk text.
+- **Changed:** `field-a11y-rules.ts` (wrong-token finding severity), tests 4 and 7 (expectations changed to `warning` first and seen red, then the code), CHANGELOG, `rich-forms.md` §6, `plugin.yaml` description. Message, suggestion and suppression key are unchanged.

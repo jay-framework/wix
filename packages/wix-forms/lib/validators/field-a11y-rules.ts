@@ -4,7 +4,7 @@
  * repeated here.
  *
  *  - `wix-forms/field-autocomplete`: the field kind / Wix target / address part names the one
- *    right token. Missing → warning, wrong → error.
+ *    right token. Missing or wrong → warning (never an error; decision 2026-12-28).
  *  - `wix-forms/field-invalid-unbound`: `aria-invalid` is bound to this field's `invalid`.
  *  - `wix-forms/field-error-undescribed`: the always-present element showing the field's error has
  *    an id that the input's `aria-describedby` lists.
@@ -272,7 +272,7 @@ function wrongTokenFinding(
             ? `Remove the autocomplete: ${expected.part} has no standard token.`
             : `Use autocomplete="${expected.tokens[0]}".`;
     return finding(
-        'error',
+        'warning',
         'field-autocomplete',
         `ref="${ref}" (${expected.subject}) has autocomplete="${autocomplete}"; the browser will fill ${fills} into it.`,
         fix,

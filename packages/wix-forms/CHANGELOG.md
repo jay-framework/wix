@@ -26,12 +26,11 @@
 4. **New validator rules: field `autocomplete`, `aria-invalid` and error linkage** (DL #76).
    Regenerate form contracts (`jay-stack agent-kit`): each visible field tag now carries
    `meta: { kind, target }`. New warnings may appear: `wix-forms/field-autocomplete` (a field
-   with no token for its kind), `wix-forms/field-invalid-unbound` (`aria-invalid` not bound to
+   with no token, or the wrong token, for its kind — e.g. `name` on an email field,
+   `address-line1` on `streetName`), `wix-forms/field-invalid-unbound` (`aria-invalid` not bound to
    the field's `invalid`) and `wix-forms/field-error-undescribed` (the always-present error
-   element is not in the input's `aria-describedby`). A **wrong** `autocomplete` token for the
-   field kind (e.g. `name` on an email field, `address-line1` on `streetName`) is an **error**,
-   which can fail existing `jay-stack validate` / CI runs; `on`, `off`, and `username` on an
-   email field are accepted. Suppress a rule page-wide with
+   element is not in the input's `aria-describedby`). All three are warnings; `on`, `off`, and
+   `username` on an email field are accepted. Suppress a rule page-wide with
    `wix-forms: { allow-<rule-id>: true }` in `<script type="application/jay-validations">`
    (`rich-forms.md` §6).
 
