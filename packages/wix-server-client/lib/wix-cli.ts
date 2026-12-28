@@ -1,6 +1,7 @@
 /**
- * Setup-time Wix user access through the Wix CLI (DL #54): the user's token, and the app instances
- * of a site. Runs only under the toolchain (`./tools`), never on the serve path.
+ * Wix user access through the Wix CLI (DL #54): the user's token, and the app instances of a site.
+ * Setup-time, under the toolchain (`./tools`) — except `getSiteTokenForServer`, which the serve
+ * path loads with a dynamic import, once at startup, for a `userTokenStrategy` with no token (DL #72).
  */
 
 import { execSync } from 'node:child_process';
@@ -8,6 +9,12 @@ import { readWixConfig } from './wix-config-file.js';
 
 const APP_INSTANCES_URL = 'https://www.wixapis.com/apps-installer-service/v1/app-instances';
 const INSTALL_APP_URL = 'https://www.wixapis.com/apps-installer-service/v1/app-instance/install';
+
+const PLAIN_SITE_ID = /^[A-Za-z0-9-]+$/;
+
+const WIX_CLI = 'npx --yes @wix/cli@latest';
+/** The first npx run downloads the CLI; a hung CLI must not hold the server's start forever. */
+const CLI_TIMEOUT_MS = 120_000;
 
 export interface SiteAppInstance {
     id: string;
@@ -45,12 +52,79 @@ export function getWixToken(projectRoot: string, siteId?: string): string {
         cwd: projectRoot,
         encoding: 'utf-8',
         stdio: ['pipe', 'pipe', 'pipe'],
+        timeout: CLI_TIMEOUT_MS,
     }).trim();
 
     if (!token) {
         throw new Error('Empty token from wix cli. Are you logged in?');
     }
     return token;
+}
+
+/**
+ * The dev server's Wix user token for `siteId`, from the developer's Wix CLI login (DL #72). On
+ * failure, throws one line naming the fix; `whoami` tells a logged-out CLI from an account that may
+ * not open the site (as jay-dev-machine's `resolve-token.mjs`). Never puts the token in a message.
+ */
+export function getSiteTokenForServer(projectRoot: string, siteId: string): string {
+    // The id goes into a shell command
+    if (!PLAIN_SITE_ID.test(siteId)) {
+        throw new Error(
+            'Config validation failed: "userTokenStrategy.siteId" must be a Wix site id',
+        );
+    }
+    try {
+        return getWixToken(projectRoot, siteId);
+    } catch (error) {
+        const why = plainLines(stderrOf(error))[0];
+        const who = wixWhoami(projectRoot);
+        if ('email' in who) {
+            throw new Error(
+                `cannot get a token for site ${siteId} as ${who.email}${why ? ` (wix: ${why})` : ''} — is this account a collaborator on the site?`,
+            );
+        }
+        // Logged out, `whoami` says "You are not authenticated, log in by running `wix login`."
+        if (/not authenticated|log ?in/i.test(who.stderr)) {
+            throw new Error('not logged in to the Wix CLI — run: npx @wix/cli@latest login');
+        }
+        // Neither command ran (no registry, no network, a CLI change): show what it said
+        const said = plainLines(who.stderr).slice(-1)[0] || 'no answer';
+        throw new Error(`cannot run the Wix CLI (${WIX_CLI}): ${said}`);
+    }
+}
+
+/** The logged-in account's email, or the failed `whoami`'s stderr. */
+function wixWhoami(projectRoot: string): { email: string } | { stderr: string } {
+    try {
+        const out = execSync(`${WIX_CLI} whoami`, {
+            cwd: projectRoot,
+            encoding: 'utf-8',
+            stdio: ['pipe', 'pipe', 'pipe'],
+            timeout: CLI_TIMEOUT_MS,
+        });
+        // "Logged in as <email>" (CLI, 2026-12-21)
+        const line = plainLines(String(out)).slice(-1)[0] ?? '';
+        const email = line.match(/\S+@\S+/)?.[0] ?? line;
+        return email ? { email } : { stderr: '' };
+    } catch (error) {
+        return { stderr: stderrOf(error) };
+    }
+}
+
+function stderrOf(error: unknown): string {
+    return String((error as { stderr?: unknown } | undefined)?.stderr ?? '');
+}
+
+/** CLI output as plain lines: no terminal escapes, no leading ✖ mark, no blank lines. */
+function plainLines(text: string): string[] {
+    return (
+        text
+            // eslint-disable-next-line no-control-regex
+            .replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')
+            .split('\n')
+            .map((line) => line.replace(/^✖\s*/, '').trim())
+            .filter(Boolean)
+    );
 }
 
 /** The app instances of the site `siteToken` is scoped to; an account token lists none. */

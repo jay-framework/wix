@@ -29,6 +29,8 @@ The plugin participates in four CLI commands, each running different hooks:
 | `jay-stack agent-kit`       | Before development | `agentkit` — generates add-menu items, settings tabs, reference data, skills       |
 | `jay-stack validate`        | During development | `validators[].handler` — runs your validation rules against project jay-html files |
 
+**`agentkit` vs `setup` output:** `agentkit` always overwrites its files (package-owned or derived); `setup` never overwrites (user-owned config). Users never edit `agentkit` output — they edit the source it's derived from. See [setup-guide.md](setup-guide.md#file-ownership--the-overwrite-rule).
+
 **`validate-plugin`** validates YOUR plugin's structure. Run it during plugin development.  
 **`validate`** runs your plugin's validators against a PROJECT that uses your plugin. Run it from the project.
 
@@ -53,6 +55,7 @@ The plugin participates in four CLI commands, each running different hooks:
 | [seo-guide.md](seo-guide.md)                           | SEO head tags: title, meta, OG, canonical via phaseOutput                    |
 | [commands-guide.md](commands-guide.md)                 | makeCliCommand, .jay-command files, CONSOLE_CONTEXT, jay-stack run           |
 | [validation.md](validation.md)                         | jay-stack validate-plugin, writing custom jay-html validators                |
+| [code-validators.md](code-validators.md)               | Validators that check component TypeScript / JavaScript (`ctx.code`)         |
 | [setup-guide.md](setup-guide.md)                       | Setup handlers, agent-kit handlers, references generation                    |
 | [add-menu-guide.md](add-menu-guide.md)                 | AIditor add-menu items: schema, interaction, browse, presentation            |
 | [aiditor-settings-guide.md](aiditor-settings-guide.md) | AIditor Project settings tabs: template, materialization, devOnly route      |

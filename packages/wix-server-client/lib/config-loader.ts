@@ -22,7 +22,11 @@ export interface AppConfig {
  * token to the site (`wix-site-id`).
  */
 export interface UserTokenConfig {
-    token: string;
+    /**
+     * From the file or the WIX_TOKEN env. Unset until `resolveCliToken` takes one from the Wix CLI
+     * login for `siteId` (DL #72), which is then set.
+     */
+    token?: string;
     siteId?: string;
 }
 
@@ -65,15 +69,20 @@ function parseServerAuth(config: Record<string, Record<string, string>>): Server
     if (!hasApiKey && !hasApp && !hasUserToken) return { kind: 'visitor' };
 
     if (hasUserToken) {
-        // The token may come from the environment, so it never has to be written to disk
+        // The token may come from the environment, so it never has to be written to disk; with
+        // neither, `resolveCliToken` takes it from the Wix CLI login for the site (DL #72).
         const strategy = config.userTokenStrategy;
-        const token = requireNonEmptyString(
-            strategy.token || process.env.WIX_TOKEN,
-            'userTokenStrategy.token (or the WIX_TOKEN env)',
-        );
+        const siteId = strategy.siteId ? String(strategy.siteId) : undefined;
+        const token = strategy.token || process.env.WIX_TOKEN;
+        if (!token && !siteId) {
+            requireNonEmptyString(
+                token,
+                'userTokenStrategy.token (or the WIX_TOKEN env, or userTokenStrategy.siteId to use the Wix CLI login)',
+            );
+        }
         return {
             kind: 'userToken',
-            userToken: strategy.siteId ? { token, siteId: String(strategy.siteId) } : { token },
+            userToken: { ...(token ? { token } : {}), ...(siteId ? { siteId } : {}) },
         };
     }
 
@@ -98,6 +107,20 @@ function parseServerAuth(config: Record<string, Record<string, string>>): Server
             instanceId: requireNonEmptyString(strategy.instanceId, 'appStrategy.instanceId'),
         },
     };
+}
+
+/**
+ * Fills a missing user token from the developer's Wix CLI login (DL #72): one CLI call, whose token
+ * is used until the process exits. Every other config is returned as is, and the CLI never runs.
+ * Throws one line naming the fix (log in, or the account is not a collaborator on the site).
+ */
+export async function resolveCliToken(config: WixConfig, projectRoot: string): Promise<WixConfig> {
+    if (config.auth.kind !== 'userToken' || config.auth.userToken.token) return config;
+    const siteId = config.auth.userToken.siteId!;
+    // child_process stays off the serve path unless this config needs it
+    const { getSiteTokenForServer } = await import('./wix-cli.js');
+    const token = getSiteTokenForServer(projectRoot, siteId);
+    return { ...config, auth: { kind: 'userToken', userToken: { token, siteId } } };
 }
 
 export function loadConfig(): WixConfig {

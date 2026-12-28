@@ -13,3 +13,22 @@ export { buildEntry } from './commands/build-entry.js';
 export { uploadBackend } from './commands/upload-backend.js';
 export { deployBaas } from './commands/deploy-baas.js';
 export { deploy } from './commands/deploy.js';
+
+// Building blocks of deploy-baas and deploy, for an environment without a Wix CLI login (DL #75).
+// None of them calls manage.wix.com.
+export {
+    collectFiles,
+    toBackendFiles,
+    toStaticFilesMetadata,
+    uploadStaticFiles,
+} from './static-files.js';
+export type {
+    BackendFile,
+    DeployFile,
+    StaticFileMetadata,
+    StaticFilesUploadTarget,
+    UploadOutput,
+} from './static-files.js';
+export { getDeployVersion } from './constants.js';
+export type { BuildMetadata } from './constants.js';
+export { syncTxtFiles } from './commands/sync-txt-files.js';

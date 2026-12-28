@@ -1,0 +1,5 @@
+apiKeyStrategy:
+  apiKey: key-1
+  siteId: site-1
+oauthStrategy:
+  clientId: client-1

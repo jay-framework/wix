@@ -1,6 +1,6 @@
 {
   "name": "@jay-framework/wix-deploy",
-  "version": "0.26.10",
+  "version": "0.26.16",
   "type": "module",
   "description": "Wix BaaS deployment adapter for Jay Framework — WixDataArtifactStore and entry builder",
   "license": "Apache-2.0",
@@ -19,6 +19,7 @@
   "main": "dist/index.js",
   "files": [
     "dist",
+    "commands",
     "plugin.yaml",
     "agent-kit"
   ],
@@ -36,15 +37,14 @@
       "default": "./dist/tools.js"
     },
     "./plugin.yaml": "./plugin.yaml",
-    "./deploy.jay-command": "./dist/commands/deploy.jay-command",
-    "./build-entry.jay-command": "./dist/commands/build-entry.jay-command",
-    "./upload-backend.jay-command": "./dist/commands/upload-backend.jay-command",
-    "./deploy-baas.jay-command": "./dist/commands/deploy-baas.jay-command",
+    "./commands/deploy.jay-command": "./commands/deploy.jay-command",
+    "./commands/build-entry.jay-command": "./commands/build-entry.jay-command",
+    "./commands/upload-backend.jay-command": "./commands/upload-backend.jay-command",
+    "./commands/deploy-baas.jay-command": "./commands/deploy-baas.jay-command",
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "npm run clean && npm run build:server && npm run build:types && npm run build:copy-commands && npm run validate",
-    "build:copy-commands": "mkdir -p dist/commands && cp lib/commands/*.jay-command dist/commands/",
+    "build": "npm run clean && npm run build:server && npm run build:types && npm run validate",
     "validate": "jay-stack-cli validate-plugin",
     "build:server": "vite build --ssr",
     "build:types": "tsup lib/index.ts lib/artifact-store.ts lib/tools.ts --dts-only --format esm",
@@ -54,9 +54,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@jay-framework/fullstack-component": "^0.26.10",
-    "@jay-framework/production-server": "^0.26.10",
-    "@jay-framework/stack-server-runtime": "^0.26.10",
+    "@jay-framework/fullstack-component": "^0.26.16",
+    "@jay-framework/production-server": "^0.26.16",
+    "@jay-framework/stack-server-runtime": "^0.26.16",
     "@jay-framework/wix-server-client": "workspace:^",
     "@wix/data": "^1.0.433",
     "@wix/sdk": "^1.21.5",
@@ -64,13 +64,13 @@
     "js-yaml": "^4.1.0"
   },
   "peerDependencies": {
-    "@jay-framework/compiler-jay-html": "^0.26.10",
-    "@jay-framework/compiler-shared": "^0.26.10"
+    "@jay-framework/compiler-jay-html": "^0.26.16",
+    "@jay-framework/compiler-shared": "^0.26.16"
   },
   "devDependencies": {
-    "@jay-framework/compiler-jay-html": "^0.26.10",
-    "@jay-framework/compiler-shared": "^0.26.10",
-    "@jay-framework/jay-stack-cli": "^0.26.10",
+    "@jay-framework/compiler-jay-html": "^0.26.16",
+    "@jay-framework/compiler-shared": "^0.26.16",
+    "@jay-framework/jay-stack-cli": "^0.26.16",
     "tsup": "^8.0.0",
     "typescript": "^5.3.3",
     "vite": "^6.4.4",

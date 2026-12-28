@@ -1,0 +1,9 @@
+{
+  "token": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "✖ A temporary system error occurred.\nCrash report: /tmp/wix-crash-1.log\n"
+  },
+  "whoami": { "status": 0, "stdout": "Logged in as dev@example.com\n", "stderr": "" },
+  "expectedError": "cannot get a token for site 1b2c3d4e-0000-4000-8000-000000000001 as dev@example.com (wix: A temporary system error occurred.) — is this account a collaborator on the site?"
+}

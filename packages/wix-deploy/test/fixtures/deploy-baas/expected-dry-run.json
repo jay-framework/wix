@@ -1,0 +1,17 @@
+{
+  "requests": [],
+  "output": [
+    "log: 3 client + 3 server files (0.0 MB)",
+    "log:   /.well-known/api-catalog (0.0 KB)",
+    "log:   /shared/a-1x2y.js (0.0 KB)",
+    "log:   /shared/site.css (0.0 KB)",
+    "log:   /entry.mjs (0.1 KB)",
+    "log:   /plugin-config/.plugin.yaml (0.0 KB)",
+    "log:   /route-manifest.json (0.0 KB)"
+  ],
+  "result": {
+    "success": true,
+    "fileCount": 6,
+    "totalSize": 146
+  }
+}

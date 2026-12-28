@@ -1,0 +1,7 @@
+{
+  "app.yaml": null,
+  "api-key.yaml": null,
+  "user-token.yaml": "Publishing needs a lasting Wix credential in config/.wix.yaml: appStrategy (run: jay-stack-cli setup --interactive) or apiKeyStrategy. It has userTokenStrategy, a Wix user token for local development only.",
+  "visitor.yaml": "Publishing needs a lasting Wix credential in config/.wix.yaml: appStrategy (run: jay-stack-cli setup --interactive) or apiKeyStrategy. It has only oauthStrategy (visitor access), which cannot read the deploy collection.",
+  "missing.yaml": "Publishing needs a lasting Wix credential in config/.wix.yaml: appStrategy (run: jay-stack-cli setup --interactive) or apiKeyStrategy. It could not be read: Config file not found at: <fixtures>/missing.yaml"
+}

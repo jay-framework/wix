@@ -14,7 +14,7 @@ import * as path from 'node:path';
 import * as yaml from 'js-yaml';
 import { readWixConfig } from './wix-config-file.js';
 import { ensureWixLogin, getWixToken, listSiteAppInstances } from './wix-cli.js';
-import { loadConfigFrom } from './config-loader.js';
+import { loadConfigFrom, resolveCliToken } from './config-loader.js';
 import { verifyServerAuth } from './server-auth.js';
 import type { PluginSetupContext, PluginSetupResult } from '@jay-framework/stack-server-runtime';
 
@@ -26,7 +26,7 @@ type CredentialCheck =
     | { valid: false; unreadable?: string; missingAppFields?: string[] }
     | { valid: true; strategy: 'apiKey'; siteId: string }
     | { valid: true; strategy: 'app'; appId: string }
-    | { valid: true; strategy: 'userToken' };
+    | { valid: true; strategy: 'userToken'; fromCli: boolean };
 
 function hasValidCredentials(configPath: string): CredentialCheck {
     if (!fs.existsSync(configPath)) {
@@ -44,10 +44,14 @@ function hasValidCredentials(configPath: string): CredentialCheck {
     const clientId = config.oauthStrategy?.clientId || '';
     if (!clientId || clientId.startsWith('<')) return { valid: false };
 
-    // PoC (DL #56): recognized so setup can verify it, never written by setup
+    // PoC (DL #56): recognized so setup can verify it, never written by setup. With no token in the
+    // file or WIX_TOKEN, the site id lets the Wix CLI login supply one (DL #72).
     if (config.userTokenStrategy) {
         const token = config.userTokenStrategy.token || process.env.WIX_TOKEN || '';
-        return token ? { valid: true, strategy: 'userToken' } : { valid: false };
+        if (token) return { valid: true, strategy: 'userToken', fromCli: false };
+        return config.userTokenStrategy.siteId
+            ? { valid: true, strategy: 'userToken', fromCli: true }
+            : { valid: false };
     }
 
     if (config.apiKeyStrategy) {
@@ -75,11 +79,12 @@ function hasValidCredentials(configPath: string): CredentialCheck {
 /** The setup result once credentials exist: connected only if they can actually authenticate. */
 async function connectionResult(
     configPath: string,
+    projectRoot: string,
     summary: string,
     extra: Partial<PluginSetupResult> = {},
 ): Promise<PluginSetupResult> {
     try {
-        await verifyServerAuth(loadConfigFrom(configPath));
+        await verifyServerAuth(await resolveCliToken(loadConfigFrom(configPath), projectRoot));
     } catch (error) {
         return {
             status: 'error',
@@ -168,8 +173,10 @@ export async function setupWixServerClient(ctx: PluginSetupContext): Promise<Plu
                 ? `site: ${creds.siteId.substring(0, 8)}...`
                 : creds.strategy === 'app'
                   ? `app: ${creds.appId.substring(0, 8)}...`
-                  : 'Wix user token';
-        return connectionResult(configPath, summary);
+                  : creds.fromCli
+                    ? 'Wix user token (from the Wix CLI)'
+                    : 'Wix user token';
+        return connectionResult(configPath, ctx.projectRoot, summary);
     }
 
     // Wix login requires a TTY for the browser-based OAuth flow
@@ -220,7 +227,12 @@ export async function setupWixServerClient(ctx: PluginSetupContext): Promise<Plu
 
     ensureGitignore(ctx.projectRoot);
 
-    return connectionResult(configPath, `app: ${wixConfig.appId.substring(0, 8)}...`, {
-        configCreated: [`config/${CONFIG_FILE_NAME}`],
-    });
+    return connectionResult(
+        configPath,
+        ctx.projectRoot,
+        `app: ${wixConfig.appId.substring(0, 8)}...`,
+        {
+            configCreated: [`config/${CONFIG_FILE_NAME}`],
+        },
+    );
 }

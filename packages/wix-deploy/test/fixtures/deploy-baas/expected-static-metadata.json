@@ -1,0 +1,20 @@
+[
+  {
+    "path": "/.well-known/api-catalog",
+    "hash": "ebafa6cb6951492e938d1b0dac869337",
+    "contentType": "application/linkset+json; profile=\"https://www.rfc-editor.org/info/rfc9727\"",
+    "size": 18
+  },
+  {
+    "path": "/shared/a-1x2y.js",
+    "hash": "77d5c9d3425fc465206b7c65e075bdf0",
+    "contentType": "application/javascript",
+    "size": 18
+  },
+  {
+    "path": "/shared/site.css",
+    "hash": "278c01edbf283478390605df69f96146",
+    "contentType": "text/css",
+    "size": 22
+  }
+]
