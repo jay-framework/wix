@@ -15,7 +15,6 @@
     </script>
     <title>{productPage.productName} - Whisky Store</title>
     <meta name="description" content="{productPage.productName} - Browse and buy premium spirits at Whisky Store." />
-    <link rel="canonical" href="https://whisky-store.example.com/products/{productPage.slug}" />
     <link rel="stylesheet" href="../../../styles/whisky-theme.css" />
     <style>
       .product-page {

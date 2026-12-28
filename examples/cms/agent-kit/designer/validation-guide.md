@@ -85,6 +85,8 @@ Your page has `<h1>` and a component has `<h3>`, but the dynamic content (markdo
 
 Your page has no large images in the template. Small icons (under 200px) don't need fetchpriority. This warning only fires for large images.
 
+Images with `loading="lazy"` are never the LCP candidate, so a page whose large images are all lazy (e.g. a below-the-fold gallery) gets no fetchpriority warning. Never combine `fetchpriority="high"` with `loading="lazy"` on one `<img>` — the browser would defer the image it was told to fetch first, and the validator warns (suppress with `seo: { allow-lazy-fetchpriority: true }` only if intentional).
+
 ### Warnings on component files
 
 Components are fragments — they don't need `<h1>`, `<main>`, `<title>`, or `<meta>`. These page-level rules are skipped for files in `src/components/`. If you still see them, check the file path.
@@ -97,7 +99,7 @@ When `@jay-framework/a11y-validator` is installed, these CSS/markup warnings poi
 - `SWIPE-SNAP-BLOCKED` — snap rule with `touch-action: none`/`pan-y`, or overflow `visible`/`clip` on both axes (`allow-snap-blocked`).
 - `SWIPE-CAROUSEL-KEYBOARD` — swipe region with no keyboard path, carousel with no name, or `aria-roledescription` without a role (`allow-carousel-keyboard`).
 
-`swipe-touch-listener` is reported by the core `.ts` scan (always on): touch listeners or `ontouch*` handlers in `page.ts` / component files (comments and strings are ignored; each file is reported once per run) → `agent-kit/developer/component-refs.md#gestures`; suppress with `// jay-gesture: allow` on the same line.
+`gesture/swipe-touch-listener` is reported by the core code scan (always on): touch listeners or `ontouch*` handlers in `page.ts` / component files and the files they import (each file is reported once per run) → `agent-kit/developer/component-refs.md#gestures`; suppress with `// jay-allow: gesture/swipe-touch-listener` on the line or the line above.
 
 ### Form findings (a11y)
 
@@ -112,7 +114,7 @@ When `@jay-framework/a11y-validator` is installed, these warnings point to `agen
 - `outline-without-focus-visible` — a `:focus` rule hides the outline with no `:focus-visible` replacement.
 - `outline-none-unconditional` — `outline: none` on focusable elements with no `:focus` scoping (CSS or inline `style`).
 - `autofocus-outside-dialog` — page-load `autofocus` outside a `<dialog>` / `[popover]`.
-- `body-style-overflow` — `document.body.style.overflow` in `page.ts`; lock scroll with `html:has(dialog:modal) { overflow: hidden }`. Suppress with `// jay-dom: allow`. This core warning names `focus-and-dialogs.md` only when a11y-validator is installed (the guide ships with it); otherwise it has no guide pointer.
+- `dom/body-style-overflow` — `document.body.style.overflow` in `page.ts` or a file it imports; lock scroll with `html:has(dialog:modal) { overflow: hidden }`. This is a code warning, so suppress it in the code: `// jay-allow: dom/body-style-overflow`. This core warning names `focus-and-dialogs.md` only when a11y-validator is installed (the guide ships with it); otherwise it has no guide pointer.
 
 ## Suppressing Warnings
 
@@ -164,6 +166,12 @@ installed, the reduced-motion rules add `allow-blanket-motion-reset`, `allow-smo
 `allow-scroll-animation`, `allow-view-transition` and `allow-transform-under-reduce`
 (see that plugin's `reduced-motion.md`). `allow-no-reduced-motion` now silences only
 `reduced-motion/missing`: a page that moves elements and has no `prefers-reduced-motion` block at all.
+The dark-mode rules (`color-scheme` validator, see `dark-mode-patterns.md`) add `allow-no-color-scheme-meta`,
+`allow-color-scheme-meta-light-only`, `allow-dark-toggle-without-color-scheme`,
+`allow-light-dark-without-color-scheme` and `allow-fixed-control-colors`.
+The layout-stability rules (see `layout-stability.md`) add `allow-media-no-dimensions` (unsized
+`<video>`/`<iframe>`; also valid in a component's own `<head>`), `allow-hidden-root` (anti-flicker
+`opacity: 0` / `visibility: hidden` on the page root) and `allow-view-transition-no-expect`.
 
 ### Prefer-design-system-elements warnings (jay-stack namespace)
 
@@ -205,14 +213,20 @@ errors. Each message starts with its code.
 | `DEV-ONLY-MARKER-NOT-IN-HEAD`   | The marker is outside `<head>` — it is ignored and the page ships    | Move it into `<head>`                                                                     |
 | `DEV-ONLY-SHADOWS-PLUGIN-ROUTE` | A dev-only page has the path of a plugin route                       | Move the page to a free path (dev would serve it, production the plugin's route)          |
 
+### Warnings in component code
+
+A warning whose place is a `.ts` / `.js` file with a line (`page.ts:12`) is suppressed in the code, not in the
+page's `application/jay-validations` script: `// jay-allow: <rule> -- <reason>` on that line or the line above.
+See `../developer/component-refs.md#suppressing-code-warnings`.
+
 ### Responsiveness (INP) warnings
 
 See `../developer/responsiveness-guide.md` for the fixes.
 
 | Rule                                                                                     | Where                    | How to suppress                                        |
 | ---------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------ |
-| `inp/blocking-dialog` (`alert(` / `confirm(` / `prompt(` in the interactive constructor) | page `.ts`               | `// jay-inp: allow` on the same line                   |
-| `inp/settimeout-zero-yield` (`setTimeout(fn, 0)` in the interactive constructor)         | page `.ts`               | `// jay-inp: allow` on the same line                   |
+| `inp/blocking-dialog` (`alert(` / `confirm(` / `prompt(` in the interactive constructor) | page `.ts`               | `// jay-allow: inp/blocking-dialog`                    |
+| `inp/settimeout-zero-yield` (`setTimeout(fn, 0)` in the interactive constructor)         | page `.ts`               | `// jay-allow: inp/settimeout-zero-yield`              |
 | `content-visibility-without-intrinsic-size`                                              | page CSS (seo-validator) | `seo: { allow-content-visibility-without-size: true }` |
 
 ### When you can't suppress

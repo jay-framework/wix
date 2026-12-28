@@ -1,31 +1,7 @@
 plugins:
   - name: wix-data
     path: ./../../packages/wix-data
-    contracts:
-      - name: item/food-service-product-lines-item
-        description: Item page for Product_lines
-        type: dynamic
-        path: ./agent-kit/materialized-contracts/wix-data/item-food-service-product-lines-item.jay-contract
-        metadata:
-          collectionId: Food_Service--Product_lines
-      - name: item/recipes-item
-        description: Item page for Recipes
-        type: dynamic
-        path: ./agent-kit/materialized-contracts/wix-data/item-recipes-item.jay-contract
-        metadata:
-          collectionId: Recipes
-      - name: list/food-service-product-lines-list
-        description: List page for Product_lines
-        type: dynamic
-        path: ./agent-kit/materialized-contracts/wix-data/list-food-service-product-lines-list.jay-contract
-        metadata:
-          collectionId: Food_Service--Product_lines
-      - name: list/recipes-list
-        description: List page for Recipes
-        type: dynamic
-        path: ./agent-kit/materialized-contracts/wix-data/list-recipes-list.jay-contract
-        metadata:
-          collectionId: Recipes
+    contracts: []
     actions:
       - name: queryItems
         description: Query items from a Wix Data collection with pagination, sorting,
@@ -52,9 +28,13 @@ plugins:
     contracts: []
     commands:
       - name: deploy
+        description: Build entry.mjs, upload backend data, and deploy to Wix BaaS + CDN
       - name: build-entry
+        description: Build a BaaS-ready entry.mjs from Jay build output
       - name: upload-backend
+        description: Upload backend build files to a Wix data collection for BaaS serving
       - name: deploy-baas
+        description: Deploy dist/ folder to Wix BaaS using the deployment API directly
   - name: wix-server-client
     path: ./../../packages/wix-server-client
     contracts: []

@@ -1,6 +1,8 @@
 // Export config-related types and functions
 export {
     loadConfig,
+    loadConfigFrom,
+    resolveCliToken,
     type WixConfig,
     type ApiKeyConfig,
     type AppConfig,

@@ -2,8 +2,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 const PUBLIC_THUMBNAIL_ROOT = path.join('public', 'aiditor-add-menu-thumbnails');
 
+/** Copy bundled Add Menu thumbnails into project public/ (always rewritten — package-owned). */
 export function copyAiditorAddMenuThumbnails(
-    ctx: { projectRoot: string; force: boolean },
+    ctx: { projectRoot: string },
     resolvePackagePath: (relativePath: string) => string,
     pluginName: string,
 ): string[] {
@@ -20,10 +21,8 @@ export function copyAiditorAddMenuThumbnails(
         if (!entry.isFile()) continue;
         const src = path.join(sourceDir, entry.name);
         const dest = path.join(destDir, entry.name);
-        if (!fs.existsSync(dest) || ctx.force) {
-            fs.copyFileSync(src, dest);
-            created.push(path.posix.join(PUBLIC_THUMBNAIL_ROOT, pluginName, entry.name));
-        }
+        fs.copyFileSync(src, dest);
+        created.push(path.posix.join(PUBLIC_THUMBNAIL_ROOT, pluginName, entry.name));
     }
 
     return created;

@@ -1,0 +1,13 @@
+{
+  "token": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "npm error code ECONNRESET\nnpm error syscall read\nnpm error errno -104\nnpm error network aborted\n"
+  },
+  "whoami": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "npm error code ECONNRESET\nnpm error syscall read\nnpm error errno -104\nnpm error network aborted\n"
+  },
+  "expectedError": "cannot run the Wix CLI (npx --yes @wix/cli@latest): npm error network aborted"
+}

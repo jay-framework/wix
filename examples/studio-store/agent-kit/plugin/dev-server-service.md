@@ -48,8 +48,30 @@ const routes = service.listRoutes();
 
 `devOnly: true` is set for plugin routes declared `devOnly` and for project pages with
 `<meta name="jay-dev-only" />` in their `<head>`. For a project page, adding or removing the marker
-on an existing page leaves `devOnly` stale until the dev server restarts (new pages are picked up
-on creation).
+on an existing page leaves `devOnly` stale until the next page is added or removed, or the dev server
+restarts.
+
+Routes come in priority order, plugin routes included. The dev server updates them by itself when a
+`page.jay-html` or `page.ts` is added or removed, and then reloads the open project pages. No restart
+is needed.
+
+### refreshRoutes()
+
+Rescans right away, instead of waiting for the file watcher, and returns the new list. Call it to use
+a page right after writing it:
+
+```typescript
+await fs.writeFile(pagePath, html);
+const routes = await service.refreshRoutes(); // includes the new page, which is now served
+```
+
+### onRoutesChanged(listener)
+
+Called after pages were added, changed or removed:
+
+```typescript
+service.onRoutesChanged(() => updatePagePicker(service.listRoutes()));
+```
 
 ### loadRouteParams(route)
 
@@ -87,6 +109,35 @@ await store.rename('abc123', 'in-stock state');
 // Delete
 await store.delete('abc123');
 ```
+
+Freezes are saved in `.jay-workbench/freezes/<id>.json` at the project root. Commit this folder: it is how freezes reach a fresh clone or another machine. **A freeze can contain private data** — it stores the full ViewState, which can include a logged-in member's details or form input, and git history keeps it after the freeze is deleted. Prefer test data, and check new freezes before committing.
+
+A tool that saves its own design state (for example, a board that refers to freezes by id) keeps it in a sibling folder, so both travel in the same commit:
+
+```typescript
+const dir = await service.ensureWorkbenchDir('boards'); // <projectRoot>/.jay-workbench/boards
+```
+
+## Middleware and Upgrade Hooks (dev only)
+
+Dev tools that put another server behind the dev server's port (a proxy, a tool UI with its own socket) register hooks on the service. There is no production counterpart.
+
+```typescript
+const unregister = devServer.addMiddleware((req, res, next) =>
+  req.url?.startsWith('/_target/') ? forward(req, res) : next(),
+);
+
+const unregisterSocket = devServer.addUpgradeHandler('/_target/', (req, socket, head) => {
+  forwardUpgrade(req, socket, head);
+});
+```
+
+- **Middlewares run first** — before Vite (base strip, transforms, `/@fs`, `/@vite/client`), jay's action/freeze routers and the page router, in registration order. `req.url` is the raw URL (base not stripped). A throw or `next(err)` answers 500.
+- **Upgrade handlers** get every upgrade whose path starts with the prefix; the longest matching prefix wins. Unclaimed upgrades go to Vite HMR as before. A throwing handler's socket is destroyed.
+- **A prefix that is the HMR path or a parent of it is rejected** (the HMR path is the dev server base): base `/` accepts `/_x/` but rejects `/`; base `/_t/` rejects `/_t/` and `/`, accepts `/_t/x/`.
+- `addUpgradeHandler` needs the `httpServer` passed to `mkDevServer` (the CLI passes it).
+- Unregister stops new requests/upgrades; requests in flight and handed-off sockets are the handler's to finish.
+- Never reach into Vite (`devServer['vite'].middlewares.use(…)`): it is private and runs after Vite answered.
 
 ## Editor Protocol
 
