@@ -7,9 +7,9 @@ paste its import + region, then run `jay-stack sync` to flatten the markup. See
 
 ## site-header — Shared Atelier site header — logo, primary nav, and cart indicator
 
-| Variant | Title | Template |
-| --- | --- | --- |
-| (default) |  | ./src/components/site-header/site-header.jay-html |
+| Variant   | Title | Template                                          |
+| --------- | ----- | ------------------------------------------------- |
+| (default) |       | ./src/components/site-header/site-header.jay-html |
 
 ```html
 <script

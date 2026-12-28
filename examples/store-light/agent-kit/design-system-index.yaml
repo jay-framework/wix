@@ -5,7 +5,7 @@ components:
     source: local
     templates:
       - path: ./src/components/site-header/site-header.jay-html
-        variant: ""
+        variant: ''
   - name: cart-indicator
     contractPath: ./../../packages/wix-cart/dist/contracts/cart-indicator.jay-contract
     description: Cart indicator component showing item count, typically used in site
