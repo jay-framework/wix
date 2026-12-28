@@ -81,7 +81,7 @@ Deferred follow-ups for wix-forms: `packages/wix-forms/BACKLOG.md`.
 | 71  | [Reserved Space for Bound wix-media Images (CLS)](./71%20-%20reserved%20space%20for%20bound%20wix-media%20images.md)                                                                       | **[Implemented]** approved (product, 2026-11-23)                                                         |
 | 72  | [userTokenStrategy: Token from the Wix CLI](./72%20-%20userTokenStrategy%20token%20from%20the%20Wix%20CLI.md) (wix-server-client; publishing needs app or API key)                         | **[Implemented]** live-checked 2026-12-21                                                                |
 | 75  | [wix-deploy: Export the Deploy Building Blocks](./75%20-%20wix-deploy%20exports%20the%20deploy%20building%20blocks.md) (`./tools`, for deploys without a Wix CLI login)                    | **[Implemented]** live deploy 2026-12-27                                                                 |
-| 76  | [Field Autocomplete, aria-invalid and Error Linkage Rules for wix-forms](./76%20-%20field%20autocomplete%2C%20aria-invalid%20and%20error%20linkage%20rules%20for%20wix-forms.md)           | **[Implemented]** approved (product, 2026-11-23); Safari/VoiceOver/autofill demos pending |
+| 76  | [Field Autocomplete, aria-invalid and Error Linkage Rules for wix-forms](./76%20-%20field%20autocomplete%2C%20aria-invalid%20and%20error%20linkage%20rules%20for%20wix-forms.md)           | **[Implemented]** approved (product, 2026-11-23); Safari/VoiceOver/autofill demos pending                |
 
 ## Packages Covered
 

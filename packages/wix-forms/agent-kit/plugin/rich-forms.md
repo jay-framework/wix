@@ -430,9 +430,9 @@ mechanical mistakes marked ⚠️.
   | address `country` / `addressLine` / `addressLine2` | `country` / `address-line1` / `address-line2` |
   | address `city` / `subdivision` (both inputs) / `postalCode` | `address-level2` / `address-level1` / `postal-code` |
   | address `streetName`, `streetNumber` | none — never `address-line1` |
+  | other kinds (`text`, `textarea`, `select`, `checkbox`, `multiselect`) | your choice, not checked |
 
   `autocomplete="on"` and `"off"` never count as a wrong token.
-  | other kinds (`text`, `textarea`, `select`, `checkbox`, `multiselect`) | your choice, not checked |
 
   Section and `shipping` / `billing` prefixes are fine (`autocomplete="shipping email"`), and
   `autocomplete="off"` is accepted. Regenerate form contracts (`jay-stack-cli agent-kit`) to get

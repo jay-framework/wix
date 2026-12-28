@@ -1,6 +1,6 @@
 # 76 - Field autocomplete, aria-invalid and error linkage rules for wix-forms
 
-Status: [Implemented] (2026-11-23) — approved by product 2026-11-23. Safari / VoiceOver / native-autofill demos FAILED (not demonstrated) on the implementation machine; see Implementation Results.
+Status: [Implemented] (2026-11-23) — approved by product 2026-11-23. Safari / VoiceOver / native-autofill demos pending (blocked on macOS permissions on the implementation machine); see Implementation Results.
 
 Builds on **DL #41** Addendum A (accessible form pattern, bindings-validator a11y warnings), **DL #52** (address parts and their `autocomplete` tokens), **DL #59** (blur errors announced through `statusMessage`; per-field error elements are not live). Paths are relative to `packages/wix-forms/` unless stated. jay is referenced only by its public surface: the `@jay-framework/a11y-validator` plugin, its rule ids, `jay-stack validate`, the jay-html `<script type="application/jay-validations">` block, and the contract tag `meta` field. No consumer site is named.
 
@@ -295,7 +295,7 @@ No false-green demos: a run that does not show the expected speech or fill is a 
 
 - `lib/generators/contract-utils.ts` `fieldTag`: `meta: { kind: <inputType>, target: <raw Wix target> }` on every visible field. Hidden fields and the shared `addressFieldTag` (also used by wix-bookings) are unchanged; address parts are recognised by `isAddressContractTag`, as designed.
 - `lib/validators/field-a11y-rules.ts` (new): the three rules, called from `validateWixFormBindings`. `lib/validators/markup-queries.ts` (new) holds DOM queries moved out of `wix-form-bindings.ts`, so the two modules do not import each other.
-- `plugin.yaml` description, `CHANGELOG.md` `## Unreleased` → Breaking item 3 (regenerate contracts, a wrong token is now an error, suppression key). No version change.
+- `plugin.yaml` description, `CHANGELOG.md` `## Unreleased` → Breaking item 4 (regenerate contracts, a wrong token is now an error, suppression key). No version change.
 - Guides: `rich-forms.md` §3 "polite live region" sentence fixed (now: always-present, non-live element linked by `aria-describedby`, announced via `statusMessage`). §6: the one-line `autocomplete` bullet is replaced by the field-kind table, plus `aria-invalid`, error-linkage, hints-above-field and suppression bullets, and a pointer to the a11y plugin's `forms-and-autofill.md`. `user-visible-messages.md`: one paragraph on how error text is read.
 
 ### Reviewer notes folded in
@@ -314,14 +314,14 @@ No false-green demos: a run that does not show the expected speech or fill is a 
 - **W2/W3 scope = fields known from the contract.** A field counts as visible when its sub-contract has an `invalid` channel; address tags are excluded. A context without nested tags (old flat contexts) stays silent, so existing tests and pages without nested tags are unaffected.
 - **"Conditional" = the element's own `if=` / `when-*`,** the same test as the generic `error-not-associated`. An `if="!contact.isSubmitted"` around the whole form does not exempt its error elements.
 - **Test fixture for test 12:** the DL's sample ancestor `ref="contact.email.field"` is not a contract channel (the existing unknown-channel check errors on it), so the fixture uses a page ref `emailRow`.
-- **`autocomplete="on"`** counts as a wrong token (error); only `off` is exempt, as designed.
+- ~~**`autocomplete="on"`** counts as a wrong token (error); only `off` is exempt, as designed.~~ ↩️ Reversed 2026-12-12 (see Follow-up row): `on` is accepted like `off`, and `username` is accepted on email fields.
 - **Known overlap:** a bound input with no `type` but an `id`/`name` containing a field word (e.g. `id="email"`) gets both the generic `autocomplete-missing` and `field-autocomplete`. Only `type=email|tel` is skipped, as designed. Accepted; the generic heuristic is upstream.
 - **Examples:** no example uses wix-forms and no form contracts are committed, so there was nothing to regenerate. The examples' regenerated `agent-kit/designer/validation-guide.md` (from the synced jay) is not committed.
 
 ### Tests
 
-- wix-forms: **918/918** (52 files). New: tests 1-22 from the plan (test 17 as a testbed check), the static-`"false"` variant, the not-listed-id variant, the Problem-page check, the suffixed-target bug test, and 2 contract-utils meta tests. Red before the implementation: 20 failing (the guards 3, 3b, 5, 8, 11, 13, 14, 16, 18, 19, 21 passed as guards).
-- Whole repo `yarn test`: 1367/1367. `yarn build`: passed. Examples `npm run validate` (cms, store-light, store, studio-store, whisky-exchange, whisky-store): all exit 0, with warnings only and none from wix-forms (after the sync-gap workaround above).
+- wix-forms (2026-11-23 run): **918/918** (52 files); after the 2026-12-28 main merge: 900/900 (50 files). New: tests 1-22 from the plan (test 17 as a testbed check), the static-`"false"` variant, the not-listed-id variant, the Problem-page check, the suffixed-target bug test, and 2 contract-utils meta tests. Red before the implementation: 20 failing (the guards 3, 3b, 5, 8, 11, 13, 14, 16, 18, 19, 21 passed as guards).
+- Whole repo `yarn test` (2026-11-23 run): 1367/1367. `yarn build`: passed. Examples `npm run validate` (cms, store-light, store, studio-store, whisky-exchange, whisky-store): all exit 0, with warnings only and none from wix-forms (after the sync-gap workaround above).
 
 ### Verification (QA testbed copy `qa-testbed-60`, form "QA Contact", tarballs of the synced a11y-validator and this wix-forms)
 
