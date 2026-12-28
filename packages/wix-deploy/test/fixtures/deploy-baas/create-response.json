@@ -1,0 +1,28 @@
+{
+  "appDeployment": {
+    "id": "deployment-1",
+    "appProjectId": "test-app",
+    "revision": "1",
+    "deploymentBaseUrl": "https://deployment-1.test",
+    "cloudProviderOverride": "KUBERNETES"
+  },
+  "staticFilesUploadUrls": [
+    {
+      "uploadUrl": "https://upload.test/a?signature=1",
+      "staticFileMetadata": { "path": "/shared/a-1x2y.js" }
+    },
+    {
+      "uploadUrl": "https://upload.test/css?signature=2",
+      "staticFileMetadata": { "path": "/shared/site.css" }
+    },
+    {
+      "uploadUrl": "https://upload.test/unknown?signature=3",
+      "staticFileMetadata": { "path": "/not-in-the-build.js" }
+    },
+    {
+      "uploadUrl": "https://upload.test/catalog?signature=4",
+      "staticFileMetadata": { "path": "/.well-known/api-catalog" }
+    }
+  ],
+  "uploadAuthToken": "upload-token"
+}

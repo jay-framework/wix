@@ -137,25 +137,13 @@ describe('generateWixStoresAgentKit add-menu catalog (Design Log #20 W2)', () =>
         );
     });
 
-    it('skips rewrite when output exists and force is false', async () => {
+    // The catalog is package-owned and always rewritten: a stale first-run copy kept items out of the + Add dock.
+    it('rewrites a stale catalog without force', async () => {
         const addMenuDir = join(projectRoot, 'agent-kit/aiditor/add-menu');
         mkdirSync(addMenuDir, { recursive: true });
         writeFileSync(join(addMenuDir, 'wix-stores.yaml'), 'items: []\n');
 
         const result = await generateWixStoresAgentKit(makeCtx(projectRoot));
-
-        expect(result.agentKitCreated).not.toContain(ADD_MENU_OUTPUT_REL);
-
-        const written = loadYaml(readFileSync(join(addMenuDir, 'wix-stores.yaml'), 'utf-8'));
-        expect(written).toEqual({ items: [] });
-    });
-
-    it('rewrites output when force is true', async () => {
-        const addMenuDir = join(projectRoot, 'agent-kit/aiditor/add-menu');
-        mkdirSync(addMenuDir, { recursive: true });
-        writeFileSync(join(addMenuDir, 'wix-stores.yaml'), 'items: []\n');
-
-        const result = await generateWixStoresAgentKit(makeCtx(projectRoot, { force: true }));
 
         expect(result.agentKitCreated).toEqual(expect.arrayContaining([ADD_MENU_OUTPUT_REL]));
 

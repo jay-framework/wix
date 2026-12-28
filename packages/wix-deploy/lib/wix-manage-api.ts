@@ -1,4 +1,5 @@
 import { authFailureHint, describeHttpFailure, isAuthFailure } from './http-errors.js';
+import type { BackendFile, StaticFileMetadata } from './static-files.js';
 
 const MANAGE_BASE = 'https://manage.wix.com';
 
@@ -49,20 +50,9 @@ export function createWixManageClient(accessToken: string): WixManageClient {
 
 // --- App Deployments API ---
 
-interface StaticFileMetadata {
-    path: string;
-    hash: string;
-    contentType: string;
-    size: number;
-}
-
 interface StaticFileUploadUrl {
     uploadUrl?: string;
     staticFileMetadata?: { path: string };
-}
-
-interface UploadBucket {
-    hashes?: string[];
 }
 
 interface AppDeployment {
@@ -77,7 +67,6 @@ interface CreateDeploymentResponse {
     appDeployment: AppDeployment;
     staticFilesUploadUrls: StaticFileUploadUrl[];
     uploadAuthToken: string;
-    uploadBuckets: UploadBucket[];
 }
 
 interface CompleteDeploymentResponse {
@@ -96,11 +85,6 @@ export async function createAppDeployment(
             body: { appDeployment: { appProjectId: appId, staticFilesMetadata } },
         },
     );
-}
-
-interface BackendFile {
-    path: string;
-    content: string;
 }
 
 export async function completeAppDeployment(

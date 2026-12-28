@@ -4,7 +4,8 @@ import type { UserTokenConfig, WixConfig } from './config-loader';
 const TOKEN_INFO_URL = 'https://www.wixapis.com/oauth2/token-info';
 
 /** A user token's headers always build; ask Wix whether the token is still active. */
-async function verifyUserToken({ token }: UserTokenConfig): Promise<void> {
+async function verifyUserToken(userToken: UserTokenConfig): Promise<void> {
+    const token = resolvedToken(userToken);
     const response = await fetch(TOKEN_INFO_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -15,8 +16,16 @@ async function verifyUserToken({ token }: UserTokenConfig): Promise<void> {
     if (!info.active) throw new Error('the user token is not active (expired?)');
 }
 
+/** A token from the Wix CLI is filled in by `resolveCliToken` before the client is built (DL #72). */
+function resolvedToken({ token }: UserTokenConfig): string {
+    if (!token) throw new Error('userTokenStrategy token not resolved: call resolveCliToken first');
+    return token;
+}
+
 /** PoC (DL #56): every call carries the contributor's own Wix user token. */
-function userTokenStrategy({ token, siteId }: UserTokenConfig) {
+function userTokenStrategy(userToken: UserTokenConfig) {
+    const token = resolvedToken(userToken);
+    const siteId = userToken.siteId;
     const headers: Record<string, string> = siteId
         ? { Authorization: token, 'wix-site-id': siteId }
         : { Authorization: token };
@@ -55,6 +64,12 @@ export async function verifyServerAuth(config: WixConfig): Promise<void> {
         if (config.auth.kind === 'userToken') await verifyUserToken(config.auth.userToken);
     } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
+        if (config.auth.kind === 'userToken') {
+            throw new Error(
+                `Wix server credentials (userTokenStrategy) cannot authenticate: ${reason}. ` +
+                    'Log in again (npx @wix/cli@latest login) and restart, or refresh WIX_TOKEN.',
+            );
+        }
         throw new Error(
             `Wix server credentials (${config.auth.kind}Strategy) cannot authenticate: ${reason}. ` +
                 'For appStrategy, move config/.wix.yaml away and run jay-stack-cli setup --interactive ' +

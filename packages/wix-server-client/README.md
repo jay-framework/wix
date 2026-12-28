@@ -41,6 +41,31 @@ oauthStrategy:
   `instanceId`, `@wix/sdk` cannot produce auth headers ("Missing refresh token or instance
   ID"). For a headless site, **`apiKeyStrategy` is the supported server credential**.
 
+**userTokenStrategy** (local development only, DL #56/#72):
+
+```yaml
+userTokenStrategy:
+  siteId: '<msid>'
+oauthStrategy:
+  clientId: '<clientId>'
+```
+
+The server calls Wix as you, the logged-in Wix user. The token is taken from, in order:
+
+1. `userTokenStrategy.token` in the file;
+2. the `WIX_TOKEN` env (the Jay dev machine sets it);
+3. your Wix CLI login: `npx --yes @wix/cli@latest token --site <siteId>`, run once when the
+   server starts. Needs `siteId`. The token is kept in memory only, never written or logged.
+
+Log in first with `npx @wix/cli@latest login`. If you are not logged in, the server fails on load
+with `not logged in to the Wix CLI — run: npx @wix/cli@latest login`; if the account cannot open
+the site: `cannot get a token for site <siteId> as <email> — is this account a collaborator on the site?`.
+The token is not refreshed: when Wix calls start failing with 401, restart the dev server.
+
+A `userTokenStrategy` cannot be published: wix-deploy's `build-entry` and `deploy` need
+`appStrategy` or `apiKeyStrategy`. A server outside Jay's dev tooling that loads this plugin with a
+token-less `userTokenStrategy` would run the Wix CLI; don't.
+
 ### Running setup (`jay-stack-cli setup`)
 
 - Setup proves the credentials work: it asks `@wix/sdk` for auth headers and reports

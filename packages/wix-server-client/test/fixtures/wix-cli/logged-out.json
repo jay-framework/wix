@@ -1,0 +1,13 @@
+{
+  "token": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "\u001b[31m✖ You have to already be logged in to run this command.\u001b[39m\n"
+  },
+  "whoami": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "\u001b[31m✖ You are not authenticated, log in by running `wix login`.\u001b[39m\n"
+  },
+  "expectedError": "not logged in to the Wix CLI — run: npx @wix/cli@latest login"
+}

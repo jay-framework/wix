@@ -128,3 +128,12 @@ Defer until assets available.
 ## References
 
 jay-aiditor **#19**, **#15**; jay **#87**
+
+## Follow-up: catalog always rewritten (2026-12-13)
+
+The W1 writer skipped when `agent-kit/aiditor/add-menu/wix-stores.yaml` existed (unless `--force`), so projects kept
+their first-run copy. onsko's Jun 18 copy had no `interaction`, and AIditor reported `catalog-item-excluded-from-add-dock`
+for product-search, product-page, related-products and category-list. **Decision (yoav):** package-owned agent-kit files
+are always rewritten. Changed: `wix-stores/lib/setup.ts` `writeAddMenuCatalog`, `wix-stores/lib/add-menu/copy-aiditor-thumbnails.ts`,
+`wix-media/lib/aiditor/write-settings-contribution.ts` (the `force` param is gone), and the test. Same change in jay (Jay
+DL#142 follow-up) and aiditor.

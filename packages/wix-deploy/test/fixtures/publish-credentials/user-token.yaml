@@ -1,0 +1,4 @@
+userTokenStrategy:
+  siteId: '1b2c3d4e-0000-4000-8000-000000000001'
+oauthStrategy:
+  clientId: client-1

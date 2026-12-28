@@ -17,7 +17,6 @@
   </script>
   <title>{productPage.productName} - FashionHub</title>
   <meta name="description" content="Shop {productPage.productName} at FashionHub. View details, select options, and buy now.">
-  <link rel="canonical" href="https://store.example.com/products/{productPage.slug}">
   <style>
     /* Basic reset */
     body { margin: 0; font-family: sans-serif; }

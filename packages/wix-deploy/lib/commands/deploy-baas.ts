@@ -17,7 +17,12 @@ import {
     createComponentsOverride,
     releaseBaas,
 } from '../wix-manage-api.js';
-import { staticContentType } from '@jay-framework/production-server/serve';
+import {
+    collectFiles,
+    toBackendFiles,
+    toStaticFilesMetadata,
+    uploadStaticFiles,
+} from '../static-files.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -27,40 +32,6 @@ interface DeployBaasInput {
 }
 
 const BACKEND_WORKER_COMPONENT_ID = 'ed5f3d0e-7b79-4717-9c00-c4cd7bbbe906';
-
-function md5(buffer: Buffer): string {
-    return crypto.createHash('md5').update(buffer).digest('hex');
-}
-
-interface FileEntry {
-    path: string;
-    content: Buffer;
-    hash: string;
-    contentType: string;
-    size: number;
-}
-
-export function collectFiles(dir: string, base = ''): FileEntry[] {
-    const files: FileEntry[] = [];
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const fullPath = path.join(dir, entry.name);
-        const relativePath = base ? `${base}/${entry.name}` : entry.name;
-        if (entry.isDirectory()) {
-            files.push(...collectFiles(fullPath, relativePath));
-        } else {
-            const content = fs.readFileSync(fullPath);
-            const sitePath = `/${relativePath}`;
-            files.push({
-                path: sitePath,
-                content,
-                hash: md5(content),
-                contentType: staticContentType(sitePath),
-                size: content.length,
-            });
-        }
-    }
-    return files;
-}
 
 export const deployBaas = makeCliCommand('deploy-baas')
     .withServices(CONSOLE_CONTEXT)
@@ -149,88 +120,29 @@ export const deployBaas = makeCliCommand('deploy-baas')
         }
 
         ctx.log('Creating deployment...');
-        const staticFilesMetadata = clientFiles.map((f) => ({
-            path: f.path,
-            hash: f.hash,
-            contentType: f.contentType,
-            size: f.size,
-        }));
-
-        const deployData = await createAppDeployment(manageClient, appId, staticFilesMetadata);
+        const deployData = await createAppDeployment(
+            manageClient,
+            appId,
+            toStaticFilesMetadata(clientFiles),
+        );
 
         const appDeployment = deployData.appDeployment;
-        const uploadUrls = deployData.staticFilesUploadUrls || [];
         const uploadToken = deployData.uploadAuthToken;
-        const uploadBuckets = deployData.uploadBuckets || [];
 
-        if (uploadUrls.length > 0) {
-            const isKubernetes = appDeployment?.cloudProviderOverride === 'KUBERNETES';
-
-            if (isKubernetes) {
-                let uploaded = 0;
-                for (const uploadInfo of uploadUrls) {
-                    const file = clientFiles.find(
-                        (f) => f.path === uploadInfo.staticFileMetadata?.path,
-                    );
-                    if (!file || !uploadInfo.uploadUrl) continue;
-                    const response = await fetch(uploadInfo.uploadUrl!, {
-                        method: 'PUT',
-                        headers: { 'Content-Type': file.contentType },
-                        body: file.content,
-                    });
-                    if (!response.ok) {
-                        ctx.error(`  FAILED ${file.path}: ${response.status}`);
-                    } else {
-                        uploaded++;
-                    }
-                }
-                ctx.log(`Uploaded ${uploaded} CDN files`);
-            } else {
-                const uploadUrl = uploadUrls[0].uploadUrl!;
-                const buckets =
-                    uploadBuckets.length > 0
-                        ? uploadBuckets
-                        : [{ hashes: clientFiles.map((f) => f.hash) }];
-
-                for (let i = 0; i < buckets.length; i++) {
-                    const bucket = buckets[i];
-                    const formData = new FormData();
-                    for (const hash of bucket.hashes || []) {
-                        const file = clientFiles.find((f) => f.hash === hash);
-                        if (!file) continue;
-                        formData.append(
-                            hash,
-                            new Blob([file.content], { type: file.contentType }),
-                            hash,
-                        );
-                    }
-                    const response = await fetch(uploadUrl, {
-                        method: 'POST',
-                        headers: { Authorization: `Bearer ${uploadToken}` },
-                        body: formData,
-                    });
-                    if (!response.ok) {
-                        ctx.error(`  Bucket ${i + 1} FAILED: ${response.status}`);
-                    } else {
-                        ctx.log(
-                            `  Bucket ${i + 1}/${buckets.length}: ${bucket.hashes?.length} files`,
-                        );
-                    }
-                }
-            }
+        try {
+            await uploadStaticFiles(clientFiles, deployData, ctx);
+        } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            ctx.error(`${message}. Nothing was released.`);
+            return { success: false };
         }
 
         ctx.log('Uploading server files...');
-        const backendFiles = serverFiles.map((f) => ({
-            path: f.path.startsWith('/') ? f.path.slice(1) : f.path,
-            content: f.content.toString('base64'),
-        }));
-
         const completeData = await completeAppDeployment(
             manageClient,
             appId,
             appDeployment,
-            backendFiles,
+            toBackendFiles(serverFiles),
             uploadToken,
         );
 

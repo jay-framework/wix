@@ -33,6 +33,8 @@ In the Wix dashboard (API Keys section), create an API key with permissions for:
 
 Add the API key to `config/.wix.yaml`. Running `jay-stack-cli setup` will fill in `clientId` and `siteId` from `wix.config.json` automatically — you only need to add the API key.
 
+Publishing needs `apiKeyStrategy` or `appStrategy`: `build-entry` and `deploy` stop before bundling on a `userTokenStrategy` (a Wix user token, local development only) or a visitor-only config.
+
 ```yaml
 apiKeyStrategy:
   apiKey: <your-api-key>
@@ -252,6 +254,24 @@ To redeploy code changes: `npm run build:production && npm run deploy`.
 4. Retry: `npm run deploy`
 
 **Verify:** `npx @wix/cli whoami`
+
+---
+
+### Deploy fails with "Static file upload failed"
+
+**Symptom:**
+
+```
+[deploy]   baas |   /shared/app.js failed (500), retrying (1/2)
+[deploy]   baas |   /shared/app.js failed (500), retrying (2/2)
+  FAILED /shared/app.js: 500
+Static file upload failed: /shared/app.js (500). Nothing was released.
+[deploy] BaaS deployment failed
+```
+
+**Cause:** A frontend file could not be uploaded to the CDN after 3 tries. The deploy stops there, so the live site keeps its previous version instead of losing a file.
+
+**Fix:** Run `npm run deploy` again.
 
 ---
 

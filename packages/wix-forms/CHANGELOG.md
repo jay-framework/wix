@@ -23,7 +23,7 @@
    `@jay-framework/wix-bookings`; validate with `validateFormField` and post with `toPostedValues`.
    For any other form, read the schema on the server with `WixFormsService.getRawForm(formId)`
    (DL #67).
-4. **New validator rules: field `autocomplete`, `aria-invalid` and error linkage** (DL #72).
+4. **New validator rules: field `autocomplete`, `aria-invalid` and error linkage** (DL #76).
    Regenerate form contracts (`jay-stack agent-kit`): each visible field tag now carries
    `meta: { kind, target }`. New warnings may appear: `wix-forms/field-autocomplete` (a field
    with no token for its kind), `wix-forms/field-invalid-unbound` (`aria-invalid` not bound to

@@ -1,4 +1,4 @@
-# 72 - Field autocomplete, aria-invalid and error linkage rules for wix-forms
+# 76 - Field autocomplete, aria-invalid and error linkage rules for wix-forms
 
 Status: [Implemented] (2026-11-23) — approved by product 2026-11-23. Safari / VoiceOver / native-autofill demos FAILED (not demonstrated) on the implementation machine; see Implementation Results.
 
@@ -198,7 +198,7 @@ For a Q6 wrapper, "showing {contact.email.error}" reads "showing contact.email.e
 
 Spikes: (a) A page with a nested field tag carrying `meta`: confirm `meta` reaches `ctx.headlessImports[].contract.tags[].tags` in `jay-stack validate`; if not, use the forms-reference fallback (null hypothesis). (b) Confirm the overrides key is the plugin name `wix-forms`. (c) Confirm where `rich-forms.md` lands in a project after agent-kit generation; the `See:` path in messages and tests is final only after this spike. (d) The upstream `hint-below-field` design exempts error-like describedby targets (text binding, class/id with `error`/`invalid`, `role=alert|status`, `aria-live`, `aria-errormessage` target), so the DL #59 error element should not be flagged. Confirm on the synced build; keep it as guard test 17. (e) Run `jay-stack validate` with the synced CLI and check whether output shows a finding's `element`/`attribute`; if it does, keep the location in the message anyway (harmless) and note it.
 
-**Phase 1 — red tests** (`test/wix-form-bindings-validator.test.ts`, `test/form-contract-generator.test.ts`). Expected outputs are written from this log, not from code runs. Page inputs go in fixture files under `test/fixtures/dl72-field-a11y/` (repo testing standard), as `live-error-subtree/` does; findings are compared with `toEqual` on the full finding list.
+**Phase 1 — red tests** (`test/wix-form-bindings-validator.test.ts`, `test/form-contract-generator.test.ts`). Expected outputs are written from this log, not from code runs. Page inputs go in fixture files under `test/fixtures/dl76-field-a11y/` (repo testing standard), as `live-error-subtree/` does; findings are compared with `toEqual` on the full finding list.
 
 | #   | Input                                                                                                                         | Expected                                                                                                                                                                                                                                   |
 | --- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -355,3 +355,7 @@ Reference corrections (2026-12-12): the Phase 1 fixture path now reads `test/fix
 | 2026-12-12 | Review fixes in `field-autocomplete`: `autocomplete="on"` is no longer a wrong token (exempt like `off`), and `username` is accepted on an email field (an email used as the login), never suggested | 2 bug tests red first, then green; wix-forms 899/900 (`rich-forms-chip-example` also fails on main) |
 
 Known follow-up: an input like `<input id="email">` with no `type` gets two autocomplete warnings, one from jay's `autocomplete-missing` and one from `wix-forms/field-autocomplete`. Either the overlap table above should say so, or the wix rule should skip fields jay already reports.
+
+## Follow-up 2026-12-28: renumbered to 76
+
+Main took #72 (userTokenStrategy) and #75 while this log waited in review, and #73/#74 belong to other open PRs, so this log is now **#76**. Code comments, tests, the changelog and the index say "DL #76"; the test fixtures moved to `test/fixtures/dl76-field-a11y/`. The 2026-12-12 note above is kept as history.
