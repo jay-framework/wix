@@ -223,7 +223,7 @@ The review found three gaps against the settled goal (remove only what can run c
 Merged `origin/main` (no conflicts beyond the index row). Tests now: wix-utils 48/48, wix-stores 43/43 (main removed one unrelated test), wix-stores-v1 40/40; tsc and build clean. Claims falsified: none.
 
 Accepted trade-offs of keeping non-executable markup (product decision 2026-12-13), recorded at the close-out review:
-- `id` / `name` are kept, so catalog HTML can clobber DOM globals (`id="body"`) or collide with page CSS/JS ids and classes. Not script execution.
+- `id` / `name` are kept, so catalog HTML can clobber DOM globals (`id="body"`) or collide with page CSS/JS ids and classes. It does not execute script by itself, but could feed an existing script gadget.
 - `style` is kept, so a description can draw a `position:fixed` overlay (UI redress). Legacy `behavior:` / `-moz-binding` are dead in current browsers.
 - Relative URLs include `//host` and `/\host`, which browsers treat as another origin: an open-redirect-style link surface, not a script risk.
-- `htmlToPlainText` output is decoded text; it relies on jay escaping head-tag attribute values (checked at the 2026-12-12 review: jay `escapeAttr`).
+- `htmlToPlainText` output is decoded text; it relies on jay escaping head-tag attribute values (checked at the 2026-12-12 review: jay escapes head-tag attribute values).
